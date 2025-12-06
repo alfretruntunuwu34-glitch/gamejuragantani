@@ -1,0 +1,2024 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Juragan Tani: Automation V43</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;800&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&display=swap');
+        
+        body { font-family: 'Poppins', sans-serif; overflow: hidden; }
+        
+        /* Grid Lahan Visual Upgrade */
+        .plot { 
+            transition: all 0.2s; 
+            aspect-ratio: 1/1; 
+            border: 3px solid #5D4037; 
+            box-sizing: border-box;
+            box-shadow: inset 0 0 15px rgba(0,0,0,0.2);
+        }
+        .plot:active { transform: scale(0.98); z-index: 10; border-color: #8D6E63; }
+        
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        
+        .modal-enter { animation: fadeInScale 0.3s forwards; }
+        @keyframes fadeInScale { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+        
+        .pest-active { animation: shake 0.5s infinite; filter: hue-rotate(90deg) brightness(0.9); }
+        @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-2px); } 75% { transform: translateX(2px); } }
+        
+        .water-alert { animation: bounce-water 1s infinite; z-index: 20; }
+        @keyframes bounce-water { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+
+        .critical-alert { animation: pulse-red 1s infinite; border-color: #ef4444 !important; z-index: 5; }
+        @keyframes pulse-red { 50% { box-shadow: inset 0 0 0 4px rgba(239, 68, 68, 0.8); } }
+
+        /* Rank Up Animation */
+        .rank-glow { animation: glow-gold 2s infinite; }
+        @keyframes glow-gold { 0% { box-shadow: 0 0 5px #fbbf24; } 50% { box-shadow: 0 0 20px #fbbf24, 0 0 10px #f59e0b; } 100% { box-shadow: 0 0 5px #fbbf24; } }
+
+        /* --- MUTATION EFFECTS --- */
+        @keyframes rainbow-anim { 
+            0% { filter: hue-rotate(0deg) saturate(1.5); } 
+            100% { filter: hue-rotate(360deg) saturate(1.5); } 
+        }
+        
+        .mut-rainbow { animation: rainbow-anim 2s linear infinite; }
+        .mut-giant { transform: scale(1.3) !important; z-index: 5; }
+        .mut-glowing { filter: drop-shadow(0 0 8px #fff) brightness(1.2); animation: pulse-glow 1.5s infinite alternate; }
+        .mut-gold { filter: sepia(100%) saturate(300%) hue-rotate(350deg) drop-shadow(0 0 5px gold); }
+        
+        @keyframes pulse-glow { from { filter: drop-shadow(0 0 5px #fff) brightness(1.1); } to { filter: drop-shadow(0 0 15px #fff) brightness(1.3); } }
+
+        .bg-greenhouse {
+            background-color: #e0f2fe;
+            background-image: linear-gradient(rgba(255,255,255,0.3), rgba(255,255,255,0.3)), url('https://raw.githubusercontent.com/alfretruntunuwu34-glitch/juragantaniasset/refs/heads/main/Gemini_Generated_Image_bj7ldsbj7ldsbj7l.png');
+            background-size: cover;
+            background-position: center;
+            position: relative;
+        }
+
+        /* --- WEATHER OVERLAYS --- */
+        .weather-overlay {
+            position: absolute; inset: 0; pointer-events: none; z-index: 1; transition: all 1s; mix-blend-mode: normal;
+        }
+        .weather-rain {
+            background-image: url('https://www.transparenttextures.com/patterns/diagonal-stripes.png');
+            animation: rain-anim 0.3s linear infinite;
+            background-color: rgba(0, 50, 100, 0.2);
+        }
+        .weather-dry {
+            background-color: rgba(255, 160, 0, 0.15);
+            backdrop-filter: sepia(40%);
+        }
+        .weather-harvest {
+            background-color: rgba(255, 255, 255, 0.1);
+            backdrop-filter: saturate(150%) brightness(110%);
+        }
+        @keyframes rain-anim { 0% { background-position: 0 0; } 100% { background-position: 20px 40px; } }
+
+        .glass-panel { background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.6); }
+        
+        .splash-card-bg {
+            background-image: url('https://raw.githubusercontent.com/alfretruntunuwu34-glitch/juragantaniasset/refs/heads/main/Gemini_Generated_Image_l6mucil6mucil6mu.png');
+            background-size: cover;
+            background-position: center;
+            border: 2px solid rgba(255, 255, 255, 0.8);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.5);
+            aspect-ratio: 4/3;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end; 
+            align-items: center;
+            padding-bottom: 2rem;
+        }
+
+        .btn-tool-big { @apply flex flex-col items-center justify-center p-1 rounded-xl border-2 transition-all active:scale-95 min-w-[65px] h-20 shadow-sm bg-white hover:bg-slate-50 relative; }
+        .btn-label { @apply text-[9px] font-bold mt-1 leading-tight text-center; }
+        
+        .btn-powerup-premium {
+            @apply flex flex-row items-center gap-3 p-3 rounded-xl shadow-lg transition-all duration-200 transform active:scale-95 border-b-4 w-full relative overflow-hidden;
+        }
+        .btn-powerup-premium:hover { @apply -translate-y-1 shadow-xl; }
+        .btn-powerup-premium:disabled { @apply opacity-60 cursor-not-allowed transform-none border-b-2; }
+        
+        input[type=range] { -webkit-appearance: none; width: 100%; background: transparent; }
+        input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; height: 20px; width: 20px; border-radius: 50%; background: #ea580c; cursor: pointer; margin-top: -8px; box-shadow: 0 0 2px rgba(0,0,0,0.5); }
+        input[type=range]::-webkit-slider-runnable-track { width: 100%; height: 4px; cursor: pointer; background: #fed7aa; border-radius: 2px; }
+
+        .drawer-panel { transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1); transform: translateY(100%); }
+        .drawer-panel.open { transform: translateY(0); }
+
+        .item-locked { filter: grayscale(100%); opacity: 0.7; pointer-events: none; position: relative; background-color: #f1f5f9; }
+        .lock-overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,0.6); font-weight: bold; color: #475569; font-size: 10px; text-align: center; z-index: 10; }
+        
+        /* MARKET INDICATOR */
+        .market-up { @apply bg-green-100 text-green-700 border-green-300; }
+        .market-down { @apply bg-red-100 text-red-700 border-red-300; }
+        .market-neutral { @apply bg-gray-100 text-gray-600 border-gray-300; }
+        
+        .trend-arrow-up { color: #16a34a; animation: pulse-green 2s infinite; }
+        .trend-arrow-down { color: #dc2626; }
+        @keyframes pulse-green { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); text-shadow: 0 0 5px rgba(22, 163, 74, 0.5); } }
+
+        /* AGROPEDIA & QUEST STYLES */
+        .agro-card-locked { background: #cbd5e1; color: #64748b; }
+        .agro-card-unlocked { background: #f0fdf4; border-color: #4ade80; color: #15803d; cursor: pointer; }
+        .agro-card-unlocked:hover { transform: translateY(-2px); box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+
+        .quest-card { @apply bg-white border border-slate-200 rounded-xl p-3 shadow-sm relative overflow-hidden transition-all; }
+        .quest-card.completed { @apply bg-green-50 border-green-300; }
+        .quest-progress-bg { @apply w-full h-2 bg-slate-200 rounded-full mt-2 overflow-hidden; }
+        .quest-progress-bar { @apply h-full bg-blue-500 transition-all duration-500; }
+        
+        .quest-refresh { animation: flash-green 0.5s; }
+        @keyframes flash-green { 0% { background-color: #86efac; } 100% { background-color: white; } }
+
+        /* ROBOT ACTIVE STATE */
+        .robot-active { @apply bg-blue-600 text-white border-blue-800; box-shadow: 0 0 10px #3b82f6; }
+        .robot-inactive { @apply bg-slate-200 text-slate-500 border-slate-300; }
+    </style>
+</head>
+<body class="h-screen w-screen flex flex-col text-slate-800 bg-greenhouse relative">
+
+    <!-- WEATHER VISUAL OVERLAY -->
+    <div id="weather-effect" class="weather-overlay hidden"></div>
+
+    <!-- 0. WELCOME SPLASH -->
+    <div id="welcome-splash" class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+        <div class="splash-card-bg p-8 rounded-3xl shadow-2xl w-full max-w-2xl text-center transform scale-100 transition-all duration-500 modal-enter relative">
+            <button onclick="playSfx('button'); enterGame()" class="bg-gradient-to-r from-green-600 to-green-800 text-white text-lg px-10 py-3 rounded-full font-bold shadow-lg hover:shadow-green-500/50 hover:scale-105 transition-all transform border-2 border-green-400 flex items-center gap-2 mx-auto">
+                <i data-lucide="play" class="w-5 h-5 fill-current"></i> Mulai Bermain
+            </button>
+        </div>
+    </div>
+
+    <!-- DAILY QUEST MODAL -->
+    <div id="quest-modal" class="fixed inset-0 z-[135] bg-black/80 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full overflow-hidden modal-enter shadow-2xl relative flex flex-col max-h-[85vh]">
+            <div class="bg-blue-600 p-4 text-white flex justify-between items-center shrink-0">
+                <div class="flex items-center gap-3">
+                    <div class="bg-white/20 p-2 rounded-xl"><i data-lucide="clipboard-list" class="w-6 h-6 text-white"></i></div>
+                    <div>
+                        <h3 class="font-bold text-xl leading-none font-['Fredoka_One']">DAFTAR MISI</h3>
+                        <p class="text-[10px] text-blue-200" id="quest-timer-text">Selesaikan untuk misi baru!</p>
+                    </div>
+                </div>
+                <button onclick="playSfx('button'); closeQuestModal()" class="p-2 hover:bg-blue-500 rounded-full transition"><i data-lucide="x" class="w-6 h-6"></i></button>
+            </div>
+            
+            <div class="bg-blue-50 p-3 text-center text-xs text-blue-800 border-b border-blue-100 shrink-0">
+                Klaim hadiah untuk membuka misi selanjutnya secara instan!
+            </div>
+
+            <div class="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-50" id="quest-list">
+                <!-- Quests populated by JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- AGROPEDIA MAIN MODAL -->
+    <div id="agropedia-modal" class="fixed inset-0 z-[130] bg-black/80 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full overflow-hidden modal-enter shadow-2xl relative flex flex-col max-h-[85vh]">
+            <div class="bg-emerald-800 p-4 text-white flex justify-between items-center shrink-0">
+                <div class="flex items-center gap-3">
+                    <div class="bg-white/20 p-2 rounded-xl"><i data-lucide="book-open" class="w-6 h-6 text-white"></i></div>
+                    <div>
+                        <h3 class="font-bold text-xl leading-none font-['Fredoka_One']">AGROPEDIA</h3>
+                        <p class="text-[10px] text-emerald-200">Ensiklopedia Tanaman</p>
+                    </div>
+                </div>
+                <button onclick="playSfx('button'); closeAgropedia()" class="p-2 hover:bg-emerald-700 rounded-full transition"><i data-lucide="x" class="w-6 h-6"></i></button>
+            </div>
+            
+            <div class="bg-emerald-50 p-3 text-center text-xs text-emerald-800 border-b border-emerald-100 shrink-0">
+                <i data-lucide="lock" class="w-3 h-3 inline-block mr-1"></i> Panen tanaman untuk membuka informasi rahasia!
+            </div>
+
+            <div class="flex-1 overflow-y-auto p-6 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')]">
+                <div id="agropedia-grid" class="grid grid-cols-2 md:grid-cols-3 gap-4">
+                    <!-- Grid items populated by JS -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- AGROPEDIA DETAIL MODAL -->
+    <div id="agropedia-detail-modal" class="fixed inset-0 z-[140] bg-black/60 hidden flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-0 overflow-hidden modal-enter shadow-2xl relative">
+            <div class="relative h-32 bg-gradient-to-br from-green-400 to-emerald-600 flex items-center justify-center">
+                <button onclick="playSfx('button'); document.getElementById('agropedia-detail-modal').classList.add('hidden')" class="absolute top-3 right-3 p-1 bg-white/20 hover:bg-white/40 rounded-full text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+                <div class="text-7xl drop-shadow-lg" id="agro-detail-icon">🥬</div>
+            </div>
+            <div class="p-6 relative">
+                <div class="absolute -top-8 left-1/2 -translate-x-1/2 bg-white px-4 py-1 rounded-full shadow-md border border-slate-100">
+                    <h3 class="font-bold text-lg text-emerald-800" id="agro-detail-name">Bayam</h3>
+                </div>
+                
+                <div class="mt-4 space-y-4">
+                    <div class="text-center">
+                        <p class="text-xs text-slate-400 uppercase font-bold tracking-widest mb-1">Nama Latin</p>
+                        <p class="text-sm font-bold text-slate-700 italic" id="agro-detail-latin">Amaranthus spp.</p>
+                    </div>
+                    
+                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-100">
+                        <div class="flex items-center gap-2 mb-1">
+                            <i data-lucide="thermometer" class="w-4 h-4 text-orange-500"></i>
+                            <span class="text-xs font-bold text-slate-600">Syarat Tumbuh</span>
+                        </div>
+                        <p class="text-xs text-slate-600 pl-6" id="agro-detail-req">...</p>
+                    </div>
+
+                    <div class="bg-blue-50 p-3 rounded-xl border border-blue-100">
+                        <div class="flex items-center gap-2 mb-1">
+                            <i data-lucide="lightbulb" class="w-4 h-4 text-blue-500"></i>
+                            <span class="text-xs font-bold text-blue-800">Fakta Unik</span>
+                        </div>
+                        <p class="text-xs text-slate-600 pl-6 leading-relaxed" id="agro-detail-fact">...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MARKET REPORT MODAL -->
+    <div id="market-report-modal" class="fixed inset-0 z-[130] bg-black/80 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-0 overflow-hidden modal-enter shadow-2xl relative flex flex-col max-h-[85vh]">
+            <div class="bg-slate-800 p-4 text-white flex justify-between items-center shrink-0">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="bar-chart-2" class="w-6 h-6 text-yellow-400"></i>
+                    <div>
+                        <h3 class="font-bold text-lg leading-none">Laporan Pasar</h3>
+                        <p class="text-[10px] text-slate-300">Update Harga Harian</p>
+                    </div>
+                </div>
+                <button onclick="playSfx('button'); closeMarketReport()" class="p-1 hover:bg-slate-700 rounded-full"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="bg-yellow-50 p-3 border-b border-yellow-100 text-xs text-slate-600 flex items-center gap-2 shrink-0">
+                <i data-lucide="info" class="w-4 h-4 text-yellow-600"></i>
+                <span>Harga berubah setiap minggu (7 hari)!</span>
+            </div>
+            <div class="flex-1 overflow-y-auto p-4 space-y-3" id="market-report-list"></div>
+            <div class="p-4 border-t bg-slate-50 shrink-0">
+                <button onclick="playSfx('button'); closeMarketReport()" class="w-full bg-slate-800 text-white py-3 rounded-xl font-bold hover:bg-slate-900">Tutup</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- INFO MODAL -->
+    <div id="info-modal" class="fixed inset-0 z-[110] bg-black/80 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-3xl w-full p-6 modal-enter max-h-[90vh] overflow-y-auto relative">
+            <button onclick="playSfx('button'); closeGameInfo()" class="absolute top-4 right-4 p-2 hover:bg-gray-100 rounded-full"><i data-lucide="x" class="w-6 h-6"></i></button>
+            <h2 class="text-2xl font-bold text-green-700 mb-4 flex items-center gap-2 border-b pb-2"><i data-lucide="book-open" class="w-6 h-6"></i> Aturan & Panduan</h2>
+            <div class="space-y-4 text-sm text-slate-700">
+                <div class="bg-green-50 p-4 rounded-xl border border-green-200"><h3 class="font-bold text-green-800 mb-1">🎯 Sasaran Game</h3><p>Siswa SMK Jurusan Agribisnis Tanaman (Kelas X) & Umum.</p></div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="border p-4 rounded-xl"><h4 class="font-bold text-blue-600 mb-2 border-b pb-1">👤 Single Player</h4><ul class="list-decimal pl-4 space-y-1 text-xs"><li><strong>Tujuan:</strong> Endless (Tanpa batas).</li><li><strong>Score:</strong> Dicatat di Papan Peringkat saat keluar.</li><li><strong>Mutasi:</strong> RNG Luck (Raksasa, Pelangi, Emas).</li></ul></div>
+                    <div class="border p-4 rounded-xl"><h4 class="font-bold text-orange-600 mb-2 border-b pb-1">⚔️ Multiplayer</h4><ul class="list-decimal pl-4 space-y-1 text-xs"><li><strong>Durasi:</strong> 6 Bln - 3 Thn.</li><li><strong>Menang:</strong> Profit Tertinggi (Saldo - Hutang).</li></ul></div>
+                </div>
+                <!-- NEW: Seasons Info -->
+                <div class="bg-indigo-50 p-4 rounded-xl border border-indigo-200 mt-2">
+                    <h3 class="font-bold text-indigo-800 mb-1">🌦️ Sistem Musim (Single Player)</h3>
+                    <p class="text-xs">Musim berganti setiap 2 bulan!</p>
+                    <ul class="list-disc pl-4 mt-1 text-xs text-indigo-900">
+                        <li><strong>Kemarau (2.5x Kering):</strong> Air cepat habis, tapi harga jual mahal (1.3x).</li>
+                        <li><strong>Hujan (Auto Air):</strong> Hama ganas (2.5x), air terisi otomatis.</li>
+                        <li><strong>Panen Raya (2x Tumbuh):</strong> Cepat panen, harga sedikit turun (0.8x).</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="mt-6 text-center"><button onclick="playSfx('button'); closeGameInfo()" class="bg-slate-800 text-white px-8 py-2 rounded-lg font-bold hover:bg-slate-900">Mengerti</button></div>
+        </div>
+    </div>
+
+    <!-- LEADERBOARD MODAL -->
+    <div id="leaderboard-modal" class="fixed inset-0 z-[110] bg-black/80 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full p-6 modal-enter max-h-[90vh] overflow-hidden flex flex-col relative">
+            <button onclick="playSfx('button'); closeLeaderboard()" class="absolute top-4 right-4 p-2 hover:bg-gray-100 rounded-full"><i data-lucide="x" class="w-6 h-6"></i></button>
+            <div class="text-center mb-6">
+                <i data-lucide="trophy" class="w-12 h-12 text-yellow-500 mx-auto mb-2"></i>
+                <h2 class="text-2xl font-bold text-slate-800">Papan Peringkat</h2>
+                <p class="text-sm text-slate-500">Top Agripreneur (Single Player)</p>
+            </div>
+            <div class="flex-1 overflow-y-auto bg-slate-50 rounded-xl border border-slate-200">
+                <table class="w-full text-sm text-left">
+                    <thead class="text-xs text-slate-500 uppercase bg-slate-100 sticky top-0"><tr><th class="px-6 py-3">#</th><th class="px-6 py-3">Nama & Kelas</th><th class="px-6 py-3 text-right">Total Aset (Uang)</th></tr></thead>
+                    <tbody id="leaderboard-body" class="divide-y divide-slate-200"></tbody>
+                </table>
+            </div>
+            <div class="mt-4 text-center text-xs text-slate-400">Data tersimpan di browser ini.</div>
+        </div>
+    </div>
+
+    <!-- DATA MANAGEMENT MODAL -->
+    <div id="data-modal" class="fixed inset-0 z-[110] bg-black/80 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 modal-enter relative text-center">
+            <button onclick="playSfx('button'); closeDataModal()" class="absolute top-4 right-4 p-2 hover:bg-gray-100 rounded-full"><i data-lucide="x" class="w-5 h-5"></i></button>
+            <i data-lucide="save" class="w-12 h-12 text-blue-600 mx-auto mb-3"></i>
+            <h2 class="text-xl font-bold text-slate-800 mb-2">Manajemen Data</h2>
+            <p class="text-xs text-slate-500 mb-6">Kelola data permainan Anda.</p>
+            <div class="space-y-3">
+                <button onclick="playSfx('button'); exportToCloud()" class="w-full py-3 bg-indigo-50 border border-indigo-200 text-indigo-700 rounded-xl font-bold flex items-center justify-center gap-2 hover:bg-indigo-100 transition-colors"><i data-lucide="cloud-upload" class="w-4 h-4"></i> Kirim Data ke Cloud (Spreadsheet)</button>
+                <div class="w-full h-px bg-slate-200 my-2"></div>
+                <button onclick="playSfx('button'); downloadSave()" class="w-full py-3 bg-blue-50 border border-blue-200 text-blue-700 rounded-xl font-bold flex items-center justify-center gap-2 hover:bg-blue-100 transition-colors"><i data-lucide="download" class="w-4 h-4"></i> Download Save (Backup)</button>
+                <div class="relative"><input type="file" id="import-file" class="hidden" accept=".json" onchange="uploadSave(this)"><button onclick="playSfx('button'); document.getElementById('import-file').click()" class="w-full py-3 bg-green-50 border border-green-200 text-green-700 rounded-xl font-bold flex items-center justify-center gap-2 hover:bg-green-100 transition-colors"><i data-lucide="upload" class="w-4 h-4"></i> Upload Save (Restore)</button></div>
+                <button onclick="playSfx('button'); resetData()" class="w-full py-3 bg-red-50 border border-red-200 text-red-600 rounded-xl font-bold flex items-center justify-center gap-2 hover:bg-red-100 transition-colors"><i data-lucide="trash-2" class="w-4 h-4"></i> Hapus Semua Data</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PRODUCT DETAIL MODAL (GLOBAL) -->
+    <div id="product-detail-modal" class="fixed inset-0 z-[120] bg-black/80 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 text-center shadow-2xl modal-enter relative">
+            <button onclick="playSfx('button'); closeProductModal()" class="absolute top-2 right-2 p-2 hover:bg-gray-100 rounded-full"><i data-lucide="x" class="w-5 h-5"></i></button>
+            <div id="pd-icon" class="text-6xl mb-4 animate-bounce">📦</div>
+            <h3 id="pd-name" class="text-xl font-bold text-slate-800 mb-1">Nama Produk</h3>
+            <p id="pd-desc" class="text-sm text-slate-500 mb-4">Deskripsi produk...</p>
+            <div class="bg-slate-50 p-3 rounded-xl border mb-6"><div class="text-xs text-slate-400 mb-1">Harga Satuan</div><div id="pd-price" class="text-lg font-mono font-bold text-green-600">Rp 0</div></div>
+            <div class="flex items-center justify-center gap-4 mb-6"><button onclick="playSfx('button'); adjustQty(-1)" class="w-10 h-10 bg-slate-200 rounded-full font-bold hover:bg-slate-300">-</button><div id="pd-qty" class="text-2xl font-bold w-12">1</div><button id="btn-plus-qty" onclick="playSfx('button'); adjustQty(1)" class="w-10 h-10 bg-slate-200 rounded-full font-bold hover:bg-slate-300">+</button></div>
+            <div id="pd-error" class="text-xs text-red-500 font-bold mb-2 hidden">Uang tidak cukup!</div>
+            <button onclick="confirmAddToCart()" class="w-full bg-green-600 text-white py-3 rounded-xl font-bold hover:bg-green-700 shadow-lg shadow-green-200 transition-all active:scale-95">Beli Sekarang</button>
+        </div>
+    </div>
+
+    <!-- 1. MODE SELECTION SCREEN -->
+    <div id="home-screen" class="fixed inset-0 z-50 flex items-center justify-center p-4 hidden">
+        <div class="glass-panel rounded-3xl shadow-2xl max-w-sm w-full p-6 flex flex-col overflow-hidden modal-enter relative border-4 border-white/40" style="background: rgba(255, 255, 255, 0.6);">
+            <button onclick="playSfx('button'); toggleMusic()" class="absolute top-4 right-4 p-2 bg-slate-200 rounded-full hover:bg-slate-300 transition-colors z-20 shadow-sm" id="btn-music-home">
+                <i data-lucide="volume-x" class="w-4 h-4 text-slate-600"></i>
+            </button>
+
+            <div class="text-center mb-6">
+                <div class="inline-block p-3 rounded-full bg-green-100 mb-2 shadow-sm animate-bounce">
+                    <i data-lucide="tractor" class="w-8 h-8 text-green-600"></i>
+                </div>
+                <h1 class="text-3xl font-extrabold text-green-800 font-['Fredoka_One'] drop-shadow-sm">MENU UTAMA</h1>
+                <p class="text-xs text-slate-600 font-bold opacity-80">Pilih mode permainan</p>
+            </div>
+
+            <div class="space-y-3 w-full">
+                <button id="btn-continue-game" onclick="playSfx('button'); loadProgress()" class="w-full px-4 py-3 bg-green-100 rounded-xl border-2 border-green-300 hover:border-green-500 hover:bg-green-200 text-left transition-all group shadow-sm hidden relative overflow-hidden">
+                    <div class="font-bold text-sm text-green-800 flex items-center gap-2 relative z-10"><i data-lucide="play-circle" class="w-4 h-4"></i> Lanjutkan</div>
+                    <div class="text-[10px] text-green-700 relative z-10" id="continue-desc">Load progress...</div>
+                </button>
+
+                <button onclick="playSfx('button'); setupGame('single')" class="w-full px-4 py-3 bg-blue-50 rounded-xl border-2 border-blue-100 hover:border-blue-500 hover:bg-blue-100 text-left transition-all group shadow-sm">
+                    <div class="font-bold text-sm text-blue-800 flex items-center gap-2"><i data-lucide="user" class="w-4 h-4"></i> Single Player</div>
+                    <div class="text-[10px] text-slate-500">Karir tanpa batas waktu.</div>
+                </button>
+                
+                <button onclick="playSfx('button'); setupGame('multi')" class="w-full px-4 py-3 bg-orange-50 rounded-xl border-2 border-orange-100 hover:border-orange-500 hover:bg-orange-100 text-left transition-all group shadow-sm">
+                    <div class="font-bold text-sm text-orange-800 flex items-center gap-2"><i data-lucide="users" class="w-4 h-4"></i> Multiplayer</div>
+                    <div class="text-[10px] text-slate-500">Versus kompetitif.</div>
+                </button>
+
+                <div class="grid grid-cols-3 gap-2 mt-2 w-full">
+                    <button onclick="playSfx('button'); showGameInfo()" class="py-2 bg-slate-100 rounded-xl border-2 border-slate-200 hover:border-slate-400 text-center font-bold text-slate-600 text-[10px] flex flex-col items-center gap-1 transition-colors">
+                        <i data-lucide="book" class="w-4 h-4"></i> Info
+                    </button>
+                    <button onclick="playSfx('button'); openLeaderboard()" class="py-2 bg-yellow-50 rounded-xl border-2 border-yellow-200 hover:border-yellow-400 text-center font-bold text-yellow-700 text-[10px] flex flex-col items-center gap-1 transition-colors">
+                        <i data-lucide="trophy" class="w-4 h-4"></i> Rank
+                    </button>
+                    <button onclick="playSfx('button'); openDataModal()" class="py-2 bg-purple-50 rounded-xl border-2 border-purple-200 hover:border-purple-400 text-center font-bold text-purple-700 text-[10px] flex flex-col items-center gap-1 transition-colors">
+                        <i data-lucide="save" class="w-4 h-4"></i> Data
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. SETUP MODALS -->
+    <div id="player-setup-modal" class="fixed inset-0 z-[55] bg-black/80 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 modal-enter">
+            <h2 class="text-xl font-bold mb-4 text-center">Profil Petani</h2>
+            <div class="space-y-3">
+                <div>
+                    <label class="text-xs font-bold text-slate-500">Nama Pemain 1</label>
+                    <input type="text" id="input-p1-name" class="w-full p-2 border rounded bg-slate-50" placeholder="Nama">
+                    <input type="text" id="input-p1-class" class="w-full p-2 border rounded bg-slate-50 mt-1" placeholder="Kelas (Opsional)">
+                </div>
+                <div id="setup-p2" class="hidden pt-3 border-t">
+                    <label class="text-xs font-bold text-slate-500">Nama Pemain 2</label>
+                    <input type="text" id="input-p2-name" class="w-full p-2 border rounded bg-slate-50" placeholder="Lawan">
+                    <input type="text" id="input-p2-class" class="w-full p-2 border rounded bg-slate-50 mt-1" placeholder="Kelas (Opsional)">
+                    <div class="mt-4 bg-orange-50 p-3 rounded border border-orange-200">
+                        <label class="text-xs font-bold text-orange-800 block mb-2">Durasi Permainan: <span id="duration-val">6 Bulan</span></label>
+                        <input type="range" id="mp-duration-slider" min="0" max="2" step="1" value="0" oninput="playSfx('button'); updateDurationLabel(this.value)">
+                        <div class="flex justify-between text-[10px] text-slate-400 mt-1"><span>6 Bulan</span><span>1 Tahun</span><span>3 Tahun</span></div>
+                    </div>
+                </div>
+            </div>
+            <div class="flex gap-2 mt-6">
+                <button onclick="playSfx('button'); location.reload()" class="flex-1 py-2 text-slate-500 hover:bg-slate-100 rounded">Kembali</button>
+                <button onclick="playSfx('button'); confirmSetup()" class="flex-1 py-2 bg-green-600 text-white font-bold rounded hover:bg-green-700">Lanjut</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="difficulty-modal" class="fixed inset-0 z-[60] bg-black/80 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 text-center modal-enter">
+            <h2 class="text-xl font-bold mb-4">Tingkat Kesulitan</h2>
+            <div class="space-y-3">
+                <button onclick="playSfx('button'); initPreShop('easy')" class="w-full p-4 rounded-xl border-2 border-green-200 bg-green-50 hover:bg-green-100 text-left font-bold text-green-700">🌱 MUDAH (Modal 100k)</button>
+                <button onclick="playSfx('button'); initPreShop('medium')" class="w-full p-4 rounded-xl border-2 border-blue-200 bg-blue-50 hover:bg-blue-100 text-left font-bold text-blue-700">🚜 SEDANG (Modal 50k)</button>
+                <button onclick="playSfx('button'); initPreShop('hard')" class="w-full p-4 rounded-xl border-2 border-red-200 bg-red-50 hover:bg-red-100 text-left font-bold text-red-700">🔥 SULIT (Modal 25k)</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. PRE-GAME SHOP -->
+    <div id="pre-shop" class="fixed inset-0 z-[55] bg-slate-100 hidden flex flex-col">
+        <header class="bg-white p-4 shadow-sm flex justify-between items-center shrink-0">
+            <div><h2 class="text-xl font-bold text-blue-800">🛍️ Modal Awal <span id="pre-shop-player-badge" class="text-sm bg-gray-200 px-2 rounded">P1</span></h2></div>
+            <div class="text-right"><div class="text-xs text-slate-400">Sisa Uang</div><div class="text-2xl font-mono font-bold text-green-600" id="pre-shop-money">Rp 0</div></div>
+        </header>
+        <div class="flex-1 overflow-hidden p-4 max-w-6xl mx-auto w-full flex flex-col md:flex-row gap-4">
+            <div class="flex-1 overflow-y-auto pr-2 space-y-4">
+                <div class="bg-white p-4 rounded-xl shadow-sm"><h3 class="font-bold border-b pb-2 mb-2">Benih (Wajib Beli)</h3><div id="pre-shop-seeds" class="space-y-2"></div></div>
+                <div class="bg-white p-4 rounded-xl shadow-sm"><h3 class="font-bold border-b pb-2 mb-2">Alat & Suplemen</h3><div id="pre-shop-tools" class="space-y-2"></div></div>
+            </div>
+            <div class="w-full md:w-80 bg-white p-4 rounded-xl shadow-sm flex flex-col h-full shrink-0 border-l-4 border-blue-500">
+                <h3 class="font-bold text-slate-800 mb-2 flex items-center gap-2"><i data-lucide="shopping-cart" class="w-4 h-4"></i> Keranjang</h3>
+                <div class="flex-1 overflow-y-auto bg-slate-50 rounded-lg p-2 space-y-2" id="pre-shop-cart"></div>
+                <div class="mt-4 pt-4 border-t">
+                    <button id="btn-start-farming" onclick="playSfx('button'); finishPreShop()" disabled class="w-full bg-gray-300 text-gray-500 py-3 rounded-xl font-bold flex items-center justify-center gap-2 transition-all"><span>Lanjut</span> <i data-lucide="arrow-right" class="w-4 h-4"></i></button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. MAIN GAME LAYOUT -->
+    <div id="game-container" class="hidden flex-1 flex flex-col h-full overflow-hidden relative">
+        <header class="glass-panel border-b border-white/50 p-2 z-20 shrink-0 flex justify-between items-center px-4 shadow-sm gap-2">
+            <div class="flex gap-1 items-center">
+                <button onclick="playSfx('button'); confirmExit()" class="p-1 hover:bg-white/50 rounded-full"><i data-lucide="home" class="w-5 h-5"></i></button>
+                <button id="btn-music-game" onclick="playSfx('button'); toggleMusic()" class="p-1 hover:bg-white/50 rounded-full"><i data-lucide="volume-x" class="w-5 h-5"></i></button>
+                <button id="btn-quick-save" onclick="playSfx('button'); saveCurrentGame()" class="p-1 hover:bg-white/50 rounded-full text-blue-600 hidden"><i data-lucide="save" class="w-5 h-5"></i></button>
+            </div>
+            
+            <div class="flex-1 flex justify-center items-center gap-3 relative">
+                <div id="season-badge" class="hidden flex items-center gap-1 px-2 py-1 bg-yellow-100 rounded-full text-[10px] font-bold text-yellow-800 border border-yellow-300 shadow-sm animate-bounce">
+                    <span>☀️</span> <span id="season-name">Kemarau</span>
+                </div>
+
+                <div class="flex flex-col items-center bg-white/80 px-4 py-1 rounded-full border border-green-100">
+                    <div class="font-mono text-lg font-bold text-green-800 leading-none" id="global-timer">Bln 1 - Hari 1</div>
+                </div>
+                
+                <div id="market-widget" class="flex flex-col items-center justify-center px-3 py-1 rounded-full border shadow-sm transition-colors market-neutral cursor-pointer hover:bg-slate-100" onclick="playSfx('button'); openMarketReport()">
+                    <div class="flex items-center gap-1">
+                        <i id="market-icon" data-lucide="bar-chart-2" class="w-4 h-4"></i>
+                        <span id="market-text" class="text-xs font-bold uppercase">Pasar: Stabil</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex gap-1">
+                <!-- ROBOT BUTTON (NEW) -->
+                <button onclick="playSfx('button'); toggleRobot()" id="btn-robot" class="hidden text-xs font-bold bg-slate-200 text-slate-500 border border-slate-300 px-3 py-1 rounded hover:opacity-80 shadow-sm relative">
+                    <i data-lucide="bot" class="w-4 h-4"></i>
+                </button>
+                <button onclick="playSfx('button'); openQuestModal()" id="btn-quest" class="hidden text-xs font-bold text-blue-600 bg-white/80 px-3 py-1 rounded hover:bg-white shadow-sm border border-blue-200 relative">
+                    <i data-lucide="clipboard-list" class="w-4 h-4"></i>
+                    <div id="quest-badge" class="hidden absolute -top-1 -right-1 w-2 h-2 bg-red-500 rounded-full animate-ping"></div>
+                </button>
+                <button onclick="playSfx('button'); openAgropedia()" id="btn-agropedia" class="hidden text-xs font-bold text-emerald-600 bg-white/80 px-3 py-1 rounded hover:bg-white shadow-sm border border-emerald-200">
+                    <i data-lucide="book-open" class="w-4 h-4"></i>
+                </button>
+                <button onclick="playSfx('button'); togglePause()" id="btn-pause" class="text-xs font-bold text-slate-600 bg-white/80 px-3 py-1 rounded hover:bg-white shadow-sm">PAUSE</button>
+            </div>
+        </header>
+        <div id="game-layout" class="hidden flex-1 flex-row overflow-hidden relative"></div>
+    </div>
+
+    <!-- MENU POPUPS (Standard) -->
+    <div id="tonic-popup" class="hidden absolute z-50 bg-white shadow-xl rounded-xl border p-2 flex-col gap-2 min-w-[150px]">
+        <div class="text-[10px] text-center font-bold text-slate-400 uppercase border-b pb-1">Pilih Nutrisi</div>
+        <button onclick="playSfx('button'); selectSubTool('fertilizer')" class="flex items-center gap-2 p-2 hover:bg-yellow-50 rounded text-xs font-bold w-full text-left"><span class="text-lg">🧪</span> Pupuk NPK <span id="popup-qty-fert" class="ml-auto bg-gray-100 px-1 rounded text-[9px]">0</span></button>
+        <button onclick="playSfx('button'); selectSubTool('fertilizer_pro')" id="btn-popup-fert-pro" class="hidden items-center gap-2 p-2 hover:bg-orange-50 rounded text-xs font-bold w-full text-left"><span class="text-lg">⚡</span> Pupuk Pro <span id="popup-qty-fert-pro" class="ml-auto bg-gray-100 px-1 rounded text-[9px]">0</span></button>
+        <button onclick="playSfx('button'); selectSubTool('revive_tonic')" class="flex items-center gap-2 p-2 hover:bg-purple-50 rounded text-xs font-bold w-full text-left"><span class="text-lg">💊</span> Tonik Ajaib <span id="popup-qty-revive" class="ml-auto bg-gray-100 px-1 rounded text-[9px]">0</span></button>
+    </div>
+    <div id="pesticide-popup" class="hidden absolute z-50 bg-white shadow-xl rounded-xl border p-2 flex-col gap-2 min-w-[150px]">
+        <div class="text-[10px] text-center font-bold text-slate-400 uppercase border-b pb-1">Pilih Pembasmi</div>
+        <button onclick="playSfx('button'); selectSubTool('pestisida')" class="flex items-center gap-2 p-2 hover:bg-red-50 rounded text-xs font-bold w-full text-left"><span class="text-lg">☠️</span> Pestisida Std <span id="popup-qty-pest" class="ml-auto bg-gray-100 px-1 rounded text-[9px]">0</span></button>
+        <button onclick="playSfx('button'); selectSubTool('pestisida_lvl2')" class="flex items-center gap-2 p-2 hover:bg-blue-50 rounded text-xs font-bold w-full text-left"><span class="text-lg">🛡️</span> Pestisida Pro <span id="popup-qty-pest2" class="ml-auto bg-gray-100 px-1 rounded text-[9px]">0</span></button>
+        <div class="text-[9px] text-slate-400 px-2 pt-1 italic text-center leading-tight">Pro: Kebal 2x Panen</div>
+    </div>
+
+    <!-- OTHER MODALS (Rank, Event, etc) included below -->
+    <!-- RANK UP MODAL -->
+    <div id="rank-up-modal" class="fixed inset-0 z-[150] bg-black/90 hidden flex items-center justify-center p-4">
+        <div class="bg-gradient-to-b from-yellow-300 via-yellow-100 to-white rounded-3xl max-w-md w-full p-8 text-center shadow-2xl modal-enter relative rank-glow border-4 border-white">
+            <button onclick="playSfx('button'); closeRankUp()" class="absolute top-4 right-4 p-2 hover:bg-white/50 rounded-full"><i data-lucide="x" class="w-6 h-6 text-yellow-800"></i></button>
+            <div class="text-7xl mb-4 drop-shadow-lg">👑</div>
+            <h2 class="text-3xl font-black text-yellow-800 mb-2 font-['Fredoka_One']">RANK UP!</h2>
+            <div class="text-xl font-bold text-yellow-600 mb-6" id="rank-up-name">Elite Farmer</div>
+            <div class="bg-white/60 backdrop-blur rounded-xl p-4 mb-6 border border-white">
+                <h4 class="text-xs font-bold text-slate-500 uppercase tracking-wide mb-2">Benefit Terbuka:</h4>
+                <ul class="text-sm font-bold text-slate-800 space-y-1" id="rank-up-benefits"><li>🔓 Item Baru</li></ul>
+            </div>
+            <div class="bg-purple-50 border border-purple-200 rounded-xl p-3 mb-4 flex items-center justify-center gap-2">
+                 <i data-lucide="sparkles" class="w-5 h-5 text-purple-600"></i>
+                 <span class="text-sm font-bold text-purple-800">Bonus: Luck +5.0%</span>
+            </div>
+            <p class="text-sm text-slate-600 italic mb-6" id="rank-up-msg">Teruslah bertani untuk mencapai puncak kesuksesan!</p>
+            <button onclick="playSfx('button'); closeRankUp()" class="w-full bg-yellow-500 text-white text-lg py-3 rounded-xl font-bold hover:bg-yellow-600 shadow-lg hover:shadow-yellow-500/50 transition-all">Lanjut Main!</button>
+        </div>
+    </div>
+
+    <!-- STRAWBERRY BONUS MODAL -->
+    <div id="strawberry-modal" class="fixed inset-0 z-[140] bg-black/90 hidden flex items-center justify-center p-4">
+        <div class="bg-gradient-to-br from-red-500 to-pink-600 rounded-3xl max-w-sm w-full p-1 shadow-2xl modal-enter relative">
+            <div class="bg-white rounded-[20px] p-6 text-center relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-red-400 to-pink-500"></div>
+                <div class="text-6xl mb-4 animate-bounce drop-shadow-md">🍓✨</div>
+                <h3 class="text-2xl font-black text-red-600 mb-1 font-['Fredoka_One']">BONUS SPESIAL!</h3>
+                <p class="text-sm font-bold text-slate-700 mb-2">Selamat! Anda mencapai milestone Rp 500rb!</p>
+                <div class="bg-red-50 border border-red-100 p-3 rounded-xl mb-4 text-xs text-left text-slate-600 space-y-1">
+                    <p>🎁 <strong>Hadiah:</strong> 1x Bibit Stroberi Sultan</p>
+                    <p>💰 <strong>Jual Panen:</strong> Rp 250.000</p>
+                    <p>⚠️ <strong>Hardcore:</strong> Butuh 3x Pupuk/Obat per klik!</p>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <button onclick="playSfx('button'); sellStrawberryBonus()" class="py-3 px-2 rounded-xl border-2 border-green-200 bg-green-50 text-green-700 font-bold hover:bg-green-100 text-xs">
+                        💰 Jual Aja (Rp 100k)
+                    </button>
+                    <button onclick="playSfx('button'); keepStrawberryBonus()" class="py-3 px-2 rounded-xl bg-gradient-to-r from-red-500 to-pink-500 text-white font-bold hover:shadow-lg hover:scale-105 transition-transform text-xs">
+                        🎒 Simpan di Tas
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MUTATION DISCOVERY MODAL -->
+    <div id="mutation-modal" class="fixed inset-0 z-[160] bg-black/95 hidden flex items-center justify-center p-4">
+        <div class="bg-gradient-to-br from-indigo-900 to-purple-900 rounded-3xl max-w-sm w-full p-1 shadow-2xl modal-enter relative border-2 border-white/20">
+            <div class="bg-black/40 backdrop-blur-md rounded-[20px] p-8 text-center relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-full h-full bg-[url('https://www.transparenttextures.com/patterns/stardust.png')] opacity-30"></div>
+                <div id="mut-modal-icon" class="text-8xl mb-6 animate-bounce drop-shadow-[0_0_15px_rgba(255,255,255,0.8)]">✨</div>
+                <h3 class="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 via-white to-yellow-300 mb-2 font-['Fredoka_One'] uppercase tracking-wider animate-pulse">MUTASI LANGKA!</h3>
+                <div class="text-white text-lg font-bold mb-6"><span id="mut-modal-crop">Jagung</span> <span id="mut-modal-type" class="text-yellow-400">Emas</span></div>
+                <div class="bg-white/10 border border-white/20 p-4 rounded-xl mb-6 backdrop-blur-sm">
+                    <div class="text-xs text-slate-300 uppercase tracking-widest mb-1">Estimasi Harga Jual</div>
+                    <div id="mut-modal-price" class="text-3xl font-mono font-bold text-green-400 text-shadow-sm">Rp 0</div>
+                </div>
+                <button onclick="playSfx('button'); closeMutationModal()" class="w-full py-4 rounded-xl bg-gradient-to-r from-green-500 to-emerald-600 text-white font-bold text-lg shadow-lg hover:shadow-green-500/50 hover:scale-105 transition-all">PANEN SEKARANG!</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- POWER UP CONFIRMATION MODAL -->
+    <div id="pu-confirm-modal" class="fixed inset-0 z-[130] bg-black/90 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 text-center shadow-2xl modal-enter border-t-8 border-yellow-400">
+            <div id="pu-icon" class="text-5xl mb-4">⚡</div>
+            <h3 class="text-xl font-bold text-slate-800 mb-2" id="pu-title">Konfirmasi Power Up</h3>
+            <p class="text-slate-600 mb-6 text-sm" id="pu-desc">...</p>
+            <div class="flex gap-3 justify-center">
+                <button onclick="playSfx('button'); closePuConfirm()" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-600 font-bold hover:bg-slate-50">Batal</button>
+                <button id="btn-use-pu" onclick="" class="px-6 py-2 rounded-lg bg-yellow-500 text-white font-bold hover:bg-yellow-600 shadow-lg">Gunakan!</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- EXIT CONFIRMATION MODAL -->
+    <div id="exit-confirm-modal" class="fixed inset-0 z-[120] bg-black/90 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 text-center shadow-2xl modal-enter border-t-8 border-red-500">
+            <i data-lucide="alert-triangle" class="w-12 h-12 text-red-500 mx-auto mb-4"></i>
+            <h3 class="text-xl font-bold text-slate-800 mb-2">Konfirmasi Keluar</h3>
+            <p class="text-slate-600 mb-6 text-sm">Apakah Anda yakin ingin keluar?<br><span class="text-red-600 font-bold block mt-2">⚠️ Sesi permainan saat ini akan berakhir!</span><span class="text-green-600 font-bold block mt-1 text-xs" id="exit-save-msg">(Progress akan disimpan otomatis)</span></p>
+            <div class="flex gap-3 justify-center"><button onclick="playSfx('button'); closeExitConfirm()" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-600 font-bold hover:bg-slate-50">Batal</button><button onclick="playSfx('button'); doExit()" class="px-6 py-2 rounded-lg bg-red-600 text-white font-bold hover:bg-red-700 shadow-lg">Ya, Keluar</button></div>
+        </div>
+    </div>
+
+    <!-- EVENT MODAL (SP) -->
+    <div id="event-overlay-sp" class="fixed inset-0 z-[70] bg-black/90 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl max-w-lg w-full p-6 text-center shadow-2xl border-4 border-red-100 relative">
+            <div id="event-icon-sp" class="text-6xl mb-4 animate-bounce">⛈️</div>
+            <h2 class="text-2xl font-bold mb-2 text-red-600" id="event-title-sp">EVENT</h2>
+            <p class="mb-6 text-slate-600" id="event-desc-sp">Desc</p>
+            <div class="bg-blue-50 p-4 rounded-lg mb-4 text-left border border-blue-200">
+                <div class="text-xs font-bold text-blue-500 mb-1">PERTANYAAN</div>
+                <div class="font-bold text-slate-800" id="quiz-question-sp">...</div>
+            </div>
+            <div class="space-y-2" id="quiz-options-sp"></div>
+        </div>
+    </div>
+
+    <!-- WINNER MODAL -->
+    <div id="winner-modal" class="fixed inset-0 z-[80] bg-black/95 hidden flex flex-col items-center justify-center text-white p-4 text-center">
+        <i data-lucide="trophy" class="w-24 h-24 text-yellow-400 mb-6 animate-bounce"></i>
+        <h1 class="text-4xl font-extrabold mb-2">GAME OVER</h1>
+        <p class="text-slate-300 mb-8">Hasil Akhir</p>
+        <div class="flex flex-col md:flex-row gap-8 mb-10 w-full max-w-2xl justify-center">
+            <div class="bg-white/10 p-6 rounded-2xl border border-white/20 min-w-[200px]"><h2 class="text-blue-300 font-bold text-xl mb-2" id="end-p1-name">P1</h2><div class="text-sm opacity-70">Uang - Utang</div><p class="text-3xl font-mono font-bold" id="end-p1-score">0</p></div>
+            <div class="hidden md:block w-px bg-white/20"></div>
+            <div class="bg-white/10 p-6 rounded-2xl border border-white/20 min-w-[200px]"><h2 class="text-orange-300 font-bold text-xl mb-2" id="end-p2-name">P2</h2><div class="text-sm opacity-70">Uang - Utang</div><p class="text-3xl font-mono font-bold" id="end-p2-score">0</p></div>
+        </div>
+        <div class="text-3xl font-bold text-green-400 mb-8" id="winner-text">PEMENANG: -</div>
+        <button onclick="playSfx('button'); location.reload()" class="bg-white text-slate-900 px-8 py-3 rounded-full font-bold hover:bg-green-400 transition-all">Main Lagi</button>
+    </div>
+
+    <div id="toast-container" class="fixed top-20 left-1/2 -translate-x-1/2 z-[90] flex flex-col gap-2 w-full max-w-sm px-4 pointer-events-none"></div>
+
+    <script>
+        const LEADERBOARD_KEY = 'juragan_tani_leaderboard_v1';
+        const SAVE_STATE_KEY = 'juragan_tani_save_v43'; // Updated Key for V43
+        const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbx8zH9N8s3BBMUWncVcPXCxiFkXj4ceVc7F5c0EYioUcLV2qbIkVLGBpNwvCbH_VdcI6Q/exec'; 
+        const BG_MUSIC_URL = 'https://raw.githubusercontent.com/alfretruntunuwu34-glitch/juragantaniasset/refs/heads/main/the-longest-journey-408735.mp3';
+
+        const CROPS = { 
+            bayam: { id: 'bayam', name: 'Bayam', emoji: '🥬', cost: 1000, sell: 2000, time: 8, tier: 1, unlockReq: 0 }, 
+            jagung: { id: 'jagung', name: 'Jagung', emoji: '🌽', cost: 3000, sell: 6500, time: 15, tier: 2, unlockReq: 200000, unlockTitle: "Elite Farmer" }, 
+            tomat: { id: 'tomat', name: 'Tomat', emoji: '🍅', cost: 5000, sell: 11000, time: 20, tier: 3, unlockReq: 500000, unlockTitle: "Master Farmer" }, 
+            cabai: { id: 'cabai', name: 'Cabai', emoji: '🌶️', cost: 8000, sell: 20000, time: 30, tier: 4, unlockReq: 500000, unlockTitle: "Master Farmer" }, 
+            melon: { id: 'melon', name: 'Melon', emoji: '🍈', cost: 15000, sell: 40000, time: 45, tier: 5, unlockReq: 5000000, unlockTitle: "Legendary Farmer" },
+            stroberi: { id: 'stroberi', name: 'Stroberi Sultan', emoji: '🍓', cost: 0, sell: 250000, time: 60, tier: 6, isBonus: true } 
+        };
+
+        const AGROPEDIA = {
+            bayam: { latin: "Amaranthus spp.", syarat: "Suhu 25-35°C, pH 6-7", fakta: "Bayam kaya akan zat besi dan vitamin A, sangat baik untuk mencegah anemia." },
+            jagung: { latin: "Zea mays", syarat: "Suhu 21-34°C, pH 5.5-7.5", fakta: "Rambut jagung (silk) bisa digunakan sebagai obat herbal untuk infeksi saluran kemih." },
+            tomat: { latin: "Solanum lycopersicum", syarat: "Suhu 20-27°C, pH 6-7", fakta: "Secara botani tomat adalah buah, namun secara kuliner sering dianggap sayuran." },
+            cabai: { latin: "Capsicum annuum", syarat: "Suhu 25-30°C, pH 6-7", fakta: "Rasa pedas cabai disebabkan oleh zat Capsaicin yang dapat meningkatkan metabolisme." },
+            melon: { latin: "Cucumis melo", syarat: "Suhu 25-30°C, pH 6-7", fakta: "Melon memiliki kandungan air 90%, sangat baik untuk mencegah dehidrasi." },
+            stroberi: { latin: "Fragaria x ananassa", syarat: "Suhu 17-20°C, pH 5.5-6.5", fakta: "Satu-satunya buah yang memiliki biji di bagian luarnya (kulit)." }
+        };
+        
+        const MUTATIONS = {
+            none: { id: 'none', name: '', multi: 1, class: '' },
+            giant: { id: 'giant', name: 'Raksasa 🐘', multi: 1.5, class: 'mut-giant' },
+            rainbow: { id: 'rainbow', name: 'Pelangi 🌈', multi: 2, class: 'mut-rainbow' },
+            glowing: { id: 'glowing', name: 'Bercahaya ✨', multi: 2.5, class: 'mut-glowing' },
+            gold: { id: 'gold', name: 'Emas 👑', multi: 3, class: 'mut-gold' }
+        };
+
+        const SEASONS = [
+            { id: 'dry', name: 'Kemarau', icon: '🔥', dry: 2.5, pest: 0.8, growth: 1, price: 1.3, desc: 'Air boros! Harga jual naik.', style: 'weather-dry' },
+            { id: 'rain', name: 'Musim Hujan', icon: '🌧️', dry: -0.5, pest: 2.5, growth: 1, price: 1, desc: 'Air otomatis. Hama ganas!', style: 'weather-rain' },
+            { id: 'harvest', name: 'Panen Raya', icon: '🌾', dry: 1, pest: 1, growth: 2.0, price: 0.8, desc: 'Tumbuh kilat! Harga turun.', style: 'weather-harvest' }
+        ];
+
+        const TOOLS = { 
+            pestisida: { id: 'pestisida', name: 'Pestisida Std', emoji: '☠️', type: 'consumable', cost: 500, desc: 'Kebal Sampai Panen' }, 
+            pestisida_lvl2: { id: 'pestisida_lvl2', name: 'Pestisida Pro', emoji: '🛡️', type: 'consumable', cost: 10000, desc: 'Lahan Kebal 2x Panen', unlockPrice: 500000, unlockReq: 200000, unlockTitle: "Elite Farmer" }, 
+            fertilizer: { id: 'fertilizer', name: 'Pupuk NPK', emoji: '🧪', type: 'consumable', cost: 800, desc: '+20% Tumbuh' }, 
+            fertilizer_pro: { id: 'fertilizer_pro', name: 'Pupuk Pro', emoji: '⚡', type: 'consumable', cost: 8000, desc: '+50% Tumbuh', reqMode: 'single', unlockReq: 200000, unlockTitle: "Elite Farmer" }, 
+            revive_tonic: { id: 'revive_tonic', name: 'Tonik Ajaib', emoji: '💊', type: 'consumable', cost: 20000, desc: 'Hidupkan Tanaman Mati' }, 
+            luck_potion: { id: 'luck_potion', name: 'Luck Potion', emoji: '🧪🍀', type: 'consumable', cost: 50000, desc: 'Langsung Aktif (+3% Luck)', reqMode: 'single' },
+            sprinkler: { id: 'sprinkler', name: 'Sprinkler Std', emoji: '🚿', type: 'once', cost: 75000, desc: 'Hemat air 50%', unlockReq: 200000, unlockTitle: "Elite Farmer" }, 
+            sprinkler_lvl2: { id: 'sprinkler_lvl2', name: 'Sprinkler Pro', emoji: '🌧️', type: 'once', cost: 200000, desc: 'Siram Otomatis', unlockPrice: 300000, unlockReq: 500000, unlockTitle: "Master Farmer" }, 
+            cangkul: { id: 'cangkul', name: 'Cangkul', emoji: '⛏️', type: 'once', cost: 20000, desc: '+1 Lahan', unlockReq: 200000, unlockTitle: "Elite Farmer" }, 
+            tractor: { id: 'tractor', name: 'Traktor', emoji: '🚜', type: 'once', cost: 150000, desc: '+2 Lahan', unlockReq: 500000, unlockTitle: "Master Farmer" }, 
+            big_tractor: { id: 'big_tractor', name: 'Traktor Besar', emoji: '🚛', type: 'once', cost: 500000, desc: '+4 Lahan', unlockReq: 5000000, unlockTitle: "Legendary Farmer" }, 
+            drone: { id: 'drone', name: 'Drone Penyebar', emoji: '🚁', type: 'once', cost: 350000, desc: 'Pupuk Efektif 2x', unlockPrice: 500000, unlockReq: 10000000, unlockTitle: "Mythic Farmer" },
+            // NEW: Robot Assistant
+            robot: { id: 'robot', name: 'Robot Asisten', emoji: '🤖', type: 'once', cost: 1000000, desc: 'Otomatisasi Total', unlockPrice: 5000000, unlockReq: 5000000, unlockTitle: "Legendary Farmer" }
+        };
+        const TITLES = [
+            { limit: 10000000, name: "Mythic Farmer", color: "text-red-600", msg: "Dewa Pertanian! Drone canggih kini tersedia!" },
+            { limit: 5000000, name: "Legendary Farmer", color: "text-yellow-600", msg: "Luar Biasa! Traktor Besar kini bisa dibeli!" },
+            { limit: 1000000, name: "Epic Farmer", color: "text-purple-600", msg: "Hebat! Pertahankan dan capai Legendary!" },
+            { limit: 500000, name: "Master Farmer", color: "text-blue-600", msg: "Selamat! Sprinkler Pro & Traktor terbuka!" },
+            { limit: 200000, name: "Elite Farmer", color: "text-green-600", msg: "Keren! Cangkul & Pupuk Pro terbuka!" },
+            { limit: 0, name: "Farmer Warrior", color: "text-slate-600", msg: "Ayo mulai perjalananmu!" }
+        ];
+        const EVENTS = [ { id: 'weather', title: 'Cuaca Buruk ⛈️', desc: 'Badai! Jawab benar: Bonus Item. Salah: 50% Tanaman Mati.', type: 'hazard' }, { id: 'scam', title: 'Penipuan 🕵️', desc: 'Awas penipu! Jawab benar: Uang +20%. Salah: Uang -20%.', type: 'money' }, { id: 'crash', title: 'Harga Jatuh 📉', desc: 'Krisis! Jawab benar: Subsidi +20%. Salah: Rugi -20%.', type: 'money' } ];
+        const POWERUP_INFO = { pinjam: { title: "Pinjaman Modal", desc: "Dapatkan Rp 50.000 tunai langsung! Hanya bisa digunakan jika saldo di bawah Rp 5.000. Di Multiplayer, ini adalah hutang yang harus dibayar di akhir game.", icon: "💰" }, legend: { title: "Legendary Businessman", desc: "Aktifkan Mode Legendaris! Hasil penjualan panen Anda akan dilipatgandakan (x2) untuk 5 kali panen berikutnya.", icon: "🚀" }, protector: { title: "Protector Shield", desc: "Lindungi aset Anda! Memberikan kekebalan hama mutlak secara instan kepada 4 tanaman acak di lahan Anda.", icon: "🛡️" }, sabotase: { title: "Sabotase Lawan", desc: "Kirim serangan hama mendadak ke lahan lawan! Hama akan menyerang tanaman yang belum terlindungi. (Khusus Multiplayer)", icon: "🦗" } };
+        
+        // --- 30 QUESTIONS BANK ---
+        const QUESTION_POOL = [
+            { q: "Tanaman layu mendadak biasanya disebabkan oleh...", a: ["Jamur/Bakteri", "Sinar Matahari", "Kurang pupuk", "Angin kencang"], correct: 0 },
+            { q: "Hama ulat memakan bagian tanaman...", a: ["Daun", "Akar", "Batang", "Bunga"], correct: 0 },
+            { q: "Fungisida digunakan untuk membasmi...", a: ["Jamur", "Ulat", "Rumput", "Serangga"], correct: 0 },
+            { q: "Hukum Permintaan: Jika permintaan naik, harga...", a: ["Naik", "Turun", "Tetap", "Hilang"], correct: 0 },
+            { q: "Margin keuntungan adalah...", a: ["Selisih Jual-Modal", "Total Modal", "Total Hutang", "Total Aset"], correct: 0 },
+            { q: "Unsur hara makro utama bagi tanaman adalah...", a: ["N, P, K", "Fe, Zn, Cu", "O2, H2O", "Au, Ag"], correct: 0 },
+            { q: "pH tanah yang ideal untuk sebagian besar tanaman...", a: ["6 - 7", "1 - 3", "9 - 10", "12 - 14"], correct: 0 },
+            { q: "Rotasi tanaman bertujuan untuk...", a: ["Memutus siklus hama", "Menghabiskan lahan", "Mempersulit panen", "Menambah hama"], correct: 0 },
+            { q: "Alat untuk mengukur kelembaban tanah...", a: ["Soil Tester", "Thermometer", "Barometer", "Speedometer"], correct: 0 },
+            { q: "Pupuk organik contohnya...", a: ["Kompos", "Urea", "TSP", "KCL"], correct: 0 },
+            { q: "Pupuk Urea mengandung unsur hara utama...", a: ["Nitrogen (N)", "Fosfor (P)", "Kalium (K)", "Kalsium (Ca)"], correct: 0 },
+            { q: "Proses pembuatan makanan pada tumbuhan disebut...", a: ["Fotosintesis", "Respirasi", "Transpirasi", "Mutasi"], correct: 0 },
+            { q: "Tanaman yang bukan termasuk palawija adalah...", a: ["Padi", "Jagung", "Kedelai", "Kacang Hijau"], correct: 0 },
+            { q: "Hama tikus sawah biasanya menyerang bagian...", a: ["Batang & Bulir", "Akar serabut", "Daun muda", "Bunga saja"], correct: 0 },
+            { q: "Pestisida nabati adalah pestisida yang berasal dari...", a: ["Tumbuhan", "Bahan Kimia", "Mineral Tambang", "Limbah Pabrik"], correct: 0 },
+            { q: "Sistem pengairan buatan untuk lahan pertanian disebut...", a: ["Irigasi", "Drainase", "Reboisasi", "Erosi"], correct: 0 },
+            { q: "Tumbuhan liar yang mengganggu tanaman utama disebut...", a: ["Gulma", "Hama", "Parasit", "Inang"], correct: 0 },
+            { q: "Memanen saat musim hujan berisiko menyebabkan...", a: ["Kadar air tinggi", "Tanaman kering", "Harga naik", "Hama mati"], correct: 0 },
+            { q: "HPP dalam ekonomi pertanian singkatan dari...", a: ["Harga Pokok Produksi", "Harga Pasar Petani", "Hasil Panen Padi", "Himpunan Petani Pusat"], correct: 0 },
+            { q: "Pupuk KCL (Kalium Klorida) berfungsi memperkuat...", a: ["Batang & Buah", "Daun", "Akar serabut", "Warna bunga"], correct: 0 },
+            { q: "Pupuk SP-36 adalah sumber unsur hara...", a: ["Fosfor (P)", "Nitrogen (N)", "Magnesium (Mg)", "Seng (Zn)"], correct: 0 },
+            { q: "Media tanam yang digunakan dalam hidroponik adalah...", a: ["Air", "Tanah Liat", "Pasir Malang", "Kompos Padat"], correct: 0 },
+            { q: "Aerasi tanah bertujuan untuk...", a: ["Sirkulasi udara akar", "Memadatkan tanah", "Membunuh cacing", "Menambah air"], correct: 0 },
+            { q: "Alat mesin pertanian untuk membajak tanah adalah...", a: ["Traktor", "Combine Harvester", "Sprayer", "Transplanter"], correct: 0 },
+            { q: "Salah satu ciri bibit unggul adalah...", a: ["Tahan hama & penyakit", "Masa panen lama", "Buah sedikit", "Butuh banyak air"], correct: 0 },
+            { q: "Menanam satu jenis tanaman pada satu lahan disebut...", a: ["Monokultur", "Polikultur", "Tumpang Sari", "Hidroponik"], correct: 0 },
+            { q: "Menanam dua jenis tanaman atau lebih secara bersamaan disebut...", a: ["Tumpang Sari", "Monokultur", "Rotasi Tanam", "Bera"], correct: 0 },
+            { q: "Herbisida adalah jenis pestisida untuk membasmi...", a: ["Gulma/Rumput", "Serangga", "Jamur", "Tikus"], correct: 0 },
+            { q: "Insektisida adalah jenis pestisida untuk membasmi...", a: ["Serangga", "Rumput", "Bakteri", "Burung"], correct: 0 },
+            { q: "Diversifikasi pertanian artinya...", a: ["Penganekaragaman usaha", "Penyeragaman tanaman", "Pengurangan lahan", "Penjualan lahan"], correct: 0 }
+        ];
+
+        const DIFF_CONFIG = { easy: { money: 100000, dryRate: 0.5, pestChance: 0.0005, eventChance: 0.001 }, medium: { money: 50000, dryRate: 1.0, pestChance: 0.002, eventChance: 0.003 }, hard: { money: 25000, dryRate: 1.5, pestChance: 0.005, eventChance: 0.006 } };
+
+        // NEW: SFX System
+        const SFX = {
+            water: new Audio('https://raw.githubusercontent.com/alfretruntunuwu34-glitch/juragantaniasset/refs/heads/main/water-splash-46402.mp3'),
+            pest: new Audio('https://raw.githubusercontent.com/alfretruntunuwu34-glitch/juragantaniasset/refs/heads/main/SEMPROT%20HAMA.wav'),
+            fertilizer: new Audio('https://raw.githubusercontent.com/alfretruntunuwu34-glitch/juragantaniasset/refs/heads/main/sound-effect-twinklesparkle-115095.mp3'),
+            buy: new Audio('https://raw.githubusercontent.com/alfretruntunuwu34-glitch/juragantaniasset/refs/heads/main/BELI%20SUKSES.wav'),
+            harvest: new Audio('https://raw.githubusercontent.com/alfretruntunuwu34-glitch/juragantaniasset/refs/heads/main/PANEN.wav'),
+            plant: new Audio('https://raw.githubusercontent.com/alfretruntunuwu34-glitch/juragantaniasset/refs/heads/main/TANAM.wav'),
+            event_appear: new Audio('https://raw.githubusercontent.com/alfretruntunuwu34-glitch/juragantaniasset/refs/heads/main/EVENT%20PERTANYAAN%20MUNCUL.wav'),
+            event_wrong: new Audio('https://raw.githubusercontent.com/alfretruntunuwu34-glitch/juragantaniasset/refs/heads/main/JAWABAN%20EVENT%20SALAH.wav'),
+            button: new Audio('https://raw.githubusercontent.com/alfretruntunuwu34-glitch/juragantaniasset/refs/heads/main/TOMBOL.wav'),
+            quest_done: new Audio('https://raw.githubusercontent.com/alfretruntunuwu34-glitch/juragantaniasset/refs/heads/main/sound-effect-twinklesparkle-115095.mp3') // Re-use twinkle for quest
+        };
+
+        function playSfx(key) {
+            if(SFX[key]) { SFX[key].currentTime = 0; SFX[key].play().catch(e => console.log("Audio play failed", e)); }
+        }
+
+        let bgMusic = new Audio(BG_MUSIC_URL);
+        bgMusic.loop = true;
+        let isMusicPlaying = false;
+
+        function toggleMusic() {
+            if (isMusicPlaying) { bgMusic.pause(); isMusicPlaying = false; } else { bgMusic.play().catch(e => console.log("Music play failed", e)); isMusicPlaying = true; }
+            updateMusicIcons();
+        }
+
+        function updateMusicIcons() {
+            const iconName = isMusicPlaying ? 'volume-2' : 'volume-x';
+            const homeBtn = document.getElementById('btn-music-home'); if(homeBtn) homeBtn.innerHTML = `<i data-lucide="${iconName}" class="w-4 h-4 text-slate-600"></i>`;
+            const gameBtn = document.getElementById('btn-music-game'); if(gameBtn) gameBtn.innerHTML = `<i data-lucide="${iconName}" class="w-5 h-5"></i>`;
+            lucide.createIcons();
+        }
+
+        let state = { mode: null, diff: 'medium', gameTime: 0, gameDay: 1, paused: false, p1: null, p2: null, activeShopPlayer: null, shopPhase: null, sessionCart: {}, popupTarget: null, activeProduct: null, qtyToBuy: 1, mpDuration: 6, marketTrends: {}, currentSeason: 0 };
+        let gameLoopId = null;
+
+        // --- QUEST LOGIC ---
+        const QUEST_DATA = {
+            harvest_any: { desc: "Panen Tanaman", target: 5, reward: 2000, type: 'money' },
+            earn_money: { desc: "Kumpulkan Uang", target: 5000, reward: 1000, type: 'money' },
+            kill_pest: { desc: "Basmi Hama", target: 3, reward: 'pestisida', amount: 1, type: 'item' },
+            plant_seed: { desc: "Tanam Benih", target: 5, reward: 'fertilizer', amount: 2, type: 'item' }
+        };
+
+        class Player {
+            constructor(id) {
+                this.id = id; this.name = id==='p1'?'P1':'P2'; this.class = '-'; this.money = 50000; this.maxMoney = 50000; this.loans = 0;
+                this.plots = []; 
+                this.inventory = { pestisida:0, pestisida_lvl2:0, fertilizer:0, fertilizer_pro: 0, luck_potion: 0, revive_tonic:0, sprinkler:0, sprinkler_lvl2:0, cangkul:0, tractor:0, big_tractor:0, drone:0, robot: 0, bayam:0, jagung:0, tomat:0, cabai:0, melon:0, stroberi: 0 };
+                this.produce = { bayam:0, jagung:0, tomat:0, cabai:0, melon:0, stroberi: 0 };
+                this.tool = 'hand'; this.subTool = null; this.selectedSeed = null; this.seedsBoughtCount = 0; this.legendaryBuffCount = 0; this.activeEvent = null; this.answeredQuestions = []; 
+                this.powerups = { pinjam:false, sabotage:false, legend:false, protector:false };
+                this.lastStrawberryMilestone = 0; 
+                this.currentTitleIndex = TITLES.length - 1; 
+                this.potionCount = 0;
+                this.totalQuestions = 0; 
+                this.correctAnswers = 0; 
+                this.firstPlantTime = null;
+                this.unlockedEncyclopedia = [];
+                this.dailyQuests = [];
+                this.robotActive = false; // ROBOT TOGGLE STATE
+                for(let i=0; i<8; i++) this.addPlot();
+            }
+            addPlot() { this.plots.push({ crop:null, growth:0, water:50, pest:false, dead:false, needsPrep:false, warning:false, pestImmunityCycles:0, pestImmunity: false, mutation: null }); }
+        }
+
+        function getTitle(money) { return TITLES.find(t => money >= t.limit) || TITLES[TITLES.length-1]; }
+        function getNextTitleInfo(money) {
+            for (let i = TITLES.length - 1; i >= 0; i--) { if (money < TITLES[i].limit) return { next: TITLES[i], diff: TITLES[i].limit - money }; }
+            return null; 
+        }
+
+        // --- NEW: ENDLESS QUEST FUNCTIONS ---
+        function generateSingleQuest(p) {
+             const types = ['harvest_any', 'earn_money', 'kill_pest', 'plant_seed'];
+             const type = types[Math.floor(Math.random() * types.length)];
+             const base = QUEST_DATA[type];
+             // Scale difficulty slightly with rank
+             const scale = 1 + (TITLES.length - 1 - p.currentTitleIndex) * 0.5;
+             const target = Math.ceil(base.target * scale);
+             const rewardVal = base.type === 'money' ? Math.ceil(base.reward * scale) : base.reward;
+             
+             return {
+                id: type,
+                desc: base.desc,
+                target: target,
+                current: 0,
+                rewardType: base.type,
+                rewardValue: rewardVal,
+                rewardAmount: base.amount || 0,
+                claimed: false
+            };
+        }
+
+        function generateDailyQuests(p) {
+            if (state.mode !== 'single') return; 
+            p.dailyQuests = [];
+            for(let i=0; i<3; i++) {
+                p.dailyQuests.push(generateSingleQuest(p));
+            }
+        }
+
+        function updateQuestProgress(p, type, amount) {
+            if (state.mode !== 'single' || !p.dailyQuests) return;
+            
+            let updated = false;
+            p.dailyQuests.forEach(q => {
+                if (q.id === type && q.current < q.target && !q.claimed) {
+                    q.current += amount;
+                    if (q.current >= q.target) {
+                        q.current = q.target;
+                        toast(p.id, `Misi Selesai: ${q.desc}!`, 'success');
+                        playSfx('quest_done');
+                        const badge = document.getElementById('quest-badge');
+                        if(badge) badge.classList.remove('hidden');
+                    }
+                    updated = true;
+                }
+            });
+            
+            // If modal is open, refresh it
+            const modal = document.getElementById('quest-modal');
+            if(updated && modal && !modal.classList.contains('hidden')) {
+                renderQuestList();
+            }
+        }
+
+        function openQuestModal() {
+            state.paused = true;
+            renderQuestList();
+            document.getElementById('quest-modal').classList.remove('hidden');
+            document.getElementById('quest-badge').classList.add('hidden'); // Hide badge on open
+        }
+
+        function closeQuestModal() {
+            document.getElementById('quest-modal').classList.add('hidden');
+            state.paused = false;
+        }
+
+        function renderQuestList() {
+            const list = document.getElementById('quest-list');
+            list.innerHTML = '';
+            
+            if (!state.p1.dailyQuests || state.p1.dailyQuests.length === 0) {
+                list.innerHTML = '<div class="text-center text-slate-400 py-4">Memuat Misi...</div>';
+                return;
+            }
+
+            state.p1.dailyQuests.forEach((q, idx) => {
+                const percent = Math.min(100, (q.current / q.target) * 100);
+                const isDone = q.current >= q.target;
+                
+                let btnHtml = '';
+                if (isDone) {
+                    btnHtml = `<button onclick="playSfx('button'); claimReward(${idx})" class="px-3 py-1 bg-green-500 text-white rounded-lg text-xs font-bold shadow hover:bg-green-600 animate-bounce">Klaim & Ganti</button>`;
+                } else {
+                    btnHtml = `<span class="text-xs font-bold text-blue-400">${q.current}/${q.target}</span>`;
+                }
+
+                let rewardText = '';
+                if(q.rewardType === 'money') rewardText = formatRupiah(q.rewardValue);
+                else {
+                    const itemName = TOOLS[q.rewardValue] ? TOOLS[q.rewardValue].name : q.rewardValue;
+                    rewardText = `${q.rewardAmount}x ${itemName}`;
+                }
+
+                // Add animation class if just created (not persisted, but visual feedback)
+                list.innerHTML += `
+                    <div class="quest-card ${isDone ? 'completed' : ''}">
+                        <div class="flex justify-between items-center mb-1">
+                            <div>
+                                <div class="font-bold text-sm text-slate-700">${q.desc}</div>
+                                <div class="text-[10px] text-slate-500">Hadiah: <span class="font-bold text-orange-600">${rewardText}</span></div>
+                            </div>
+                            <div>${btnHtml}</div>
+                        </div>
+                        <div class="quest-progress-bg">
+                            <div class="quest-progress-bar ${isDone ? 'bg-green-500' : 'bg-blue-500'}" style="width: ${percent}%"></div>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function claimReward(idx) {
+            const q = state.p1.dailyQuests[idx];
+            if (!q || q.current < q.target) return;
+            
+            // Give Reward
+            if (q.rewardType === 'money') {
+                state.p1.money += q.rewardValue;
+            } else {
+                state.p1.inventory[q.rewardValue] += q.rewardAmount;
+            }
+            
+            playSfx('buy'); // Coins sound
+            
+            // REPLACE QUEST IMMEDIATELY
+            const newQuest = generateSingleQuest(state.p1);
+            state.p1.dailyQuests[idx] = newQuest;
+            
+            toast('p1', 'Hadiah Diterima! Misi Baru Muncul!', 'success');
+
+            renderQuestList();
+            renderGame(); // Update money UI
+        }
+
+        // --- CORE FUNCTIONS ---
+        function enterGame() { 
+            if(!isMusicPlaying) toggleMusic();
+            document.getElementById('welcome-splash').classList.add('hidden'); 
+            document.getElementById('home-screen').classList.remove('hidden'); 
+            document.getElementById('home-screen').classList.add('flex'); 
+            const saved = localStorage.getItem(SAVE_STATE_KEY);
+            if (saved) {
+                document.getElementById('btn-continue-game').classList.remove('hidden');
+                try { const parsed = JSON.parse(saved); document.getElementById('continue-desc').innerText = `${parsed.p1.name} - Bln ${Math.ceil(parsed.gameDay/30)} Hari ${parsed.gameDay%30||30}`; } catch(e) {}
+            }
+        }
+        function showGameInfo() { document.getElementById('info-modal').classList.remove('hidden'); }
+        function closeGameInfo() { document.getElementById('info-modal').classList.add('hidden'); }
+        
+        function saveCurrentGame() { if (state.mode === 'single') { localStorage.setItem(SAVE_STATE_KEY, JSON.stringify(state)); toast('System', 'Permainan Disimpan!', 'success'); } else { toast('System', 'Multiplayer tidak bisa disimpan', 'error'); } }
+        function loadProgress() {
+            const saved = localStorage.getItem(SAVE_STATE_KEY);
+            if (!saved) return;
+            try {
+                const parsed = JSON.parse(saved); state = parsed;
+                if(state.p1) {
+                    Object.setPrototypeOf(state.p1, Player.prototype);
+                    if (!state.p1.produce) state.p1.produce = { bayam:0, jagung:0, tomat:0, cabai:0, melon:0, stroberi: 0 }; 
+                    if (!state.p1.unlockedEncyclopedia) state.p1.unlockedEncyclopedia = [];
+                    if (!state.p1.dailyQuests) state.p1.dailyQuests = [];
+                    if (typeof state.p1.robotActive === 'undefined') state.p1.robotActive = false;
+                }
+                if(state.p2) Object.setPrototypeOf(state.p2, Player.prototype);
+                if(!state.marketTrends || Object.keys(state.marketTrends).length === 0) {
+                    state.marketTrends = {};
+                    Object.keys(CROPS).forEach(k => state.marketTrends[k] = 1.0);
+                }
+                document.getElementById('home-screen').classList.add('hidden'); startMainGame(); toast('System', 'Selamat Datang Kembali!', 'success');
+            } catch(e) { toast('System', 'Gagal memuat data!', 'error'); }
+        }
+
+        function openAgropedia() {
+            state.paused = true;
+            const grid = document.getElementById('agropedia-grid');
+            grid.innerHTML = '';
+            
+            Object.keys(CROPS).forEach(k => {
+                const crop = CROPS[k];
+                const isUnlocked = state.p1.unlockedEncyclopedia.includes(k);
+                const itemClass = isUnlocked ? 'agro-card-unlocked' : 'agro-card-locked';
+                const opacity = isUnlocked ? '' : 'opacity-70';
+                const icon = isUnlocked ? crop.emoji : '🔒';
+                const name = isUnlocked ? crop.name : '???';
+                const clickAction = isUnlocked ? `showAgropediaDetail('${k}')` : '';
+
+                grid.innerHTML += `
+                    <div onclick="${clickAction}" class="${itemClass} p-4 rounded-xl shadow-sm flex flex-col items-center justify-center gap-2 aspect-square transition-all border-2 border-transparent">
+                        <div class="text-4xl ${opacity}">${icon}</div>
+                        <div class="text-xs font-bold text-center leading-tight">${name}</div>
+                    </div>
+                `;
+            });
+            document.getElementById('agropedia-modal').classList.remove('hidden');
+        }
+
+        function closeAgropedia() {
+            document.getElementById('agropedia-modal').classList.add('hidden');
+            state.paused = false;
+        }
+
+        function showAgropediaDetail(key) {
+            const data = AGROPEDIA[key];
+            const crop = CROPS[key];
+            document.getElementById('agro-detail-icon').innerText = crop.emoji;
+            document.getElementById('agro-detail-name').innerText = crop.name;
+            document.getElementById('agro-detail-latin').innerText = data.latin;
+            document.getElementById('agro-detail-req').innerText = data.syarat;
+            document.getElementById('agro-detail-fact').innerText = data.fakta;
+            
+            document.getElementById('agropedia-detail-modal').classList.remove('hidden');
+        }
+
+        function updateMarket(uiOnly = false) {
+            if(!uiOnly) {
+                Object.keys(CROPS).forEach(k => {
+                    const change = (Math.random() * 0.4) - 0.2; 
+                    const newMulti = 1.0 + change;
+                    state.marketTrends[k] = newMulti;
+                });
+            }
+
+            let upCount = 0; let downCount = 0;
+            Object.keys(state.marketTrends).forEach(k => { if(state.marketTrends[k] > 1.05) upCount++; if(state.marketTrends[k] < 0.95) downCount++; });
+
+            const widget = document.getElementById('market-widget');
+            const icon = document.getElementById('market-icon');
+            const text = document.getElementById('market-text');
+            
+            widget.classList.remove('market-up', 'market-down', 'market-neutral');
+            
+            if (upCount > downCount) {
+                widget.classList.add('market-up');
+                icon.setAttribute('data-lucide', 'trending-up');
+                text.innerText = "Pasar: Bullish (Naik)";
+            } else if (downCount > upCount) {
+                widget.classList.add('market-down');
+                icon.setAttribute('data-lucide', 'trending-down');
+                text.innerText = "Pasar: Bearish (Turun)";
+            } else {
+                widget.classList.add('market-neutral');
+                icon.setAttribute('data-lucide', 'minus');
+                text.innerText = "Pasar: Stabil";
+            }
+            lucide.createIcons();
+            
+            const spInv = document.getElementById('sp-inv-modal');
+            if(spInv && !spInv.classList.contains('hidden')) renderLocalInventory('p1', 'produce');
+            
+            const reportModal = document.getElementById('market-report-modal');
+            if(reportModal && !reportModal.classList.contains('hidden')) openMarketReport();
+        }
+
+        function openMarketReport() {
+            state.paused = true;
+            const modal = document.getElementById('market-report-modal');
+            const list = document.getElementById('market-report-list');
+            list.innerHTML = '';
+
+            Object.keys(CROPS).forEach(k => {
+                const crop = CROPS[k];
+                if (crop.isBonus && state.p1.inventory[k] === 0 && (!state.p1.produce || state.p1.produce[k] === 0)) return;
+
+                // --- SEASON PRICE EFFECT ---
+                let trend = state.marketTrends[k] || 1.0;
+                let seasonMod = 1.0;
+                if(state.mode === 'single') {
+                    seasonMod = SEASONS[state.currentSeason].price;
+                    trend *= seasonMod;
+                }
+
+                const currentPrice = Math.floor(crop.sell * trend);
+                const percentChange = Math.round((trend - 1) * 100);
+                
+                let trendClass = 'text-slate-500 bg-slate-100';
+                let arrow = '<i data-lucide="minus" class="w-4 h-4"></i>';
+                let sign = '';
+
+                if (percentChange > 0) {
+                    trendClass = 'text-green-700 bg-green-100 border-green-200';
+                    arrow = '<i data-lucide="trending-up" class="w-4 h-4 trend-arrow-up"></i>';
+                    sign = '+';
+                } else if (percentChange < 0) {
+                    trendClass = 'text-red-700 bg-red-100 border-red-200';
+                    arrow = '<i data-lucide="trending-down" class="w-4 h-4 trend-arrow-down"></i>';
+                }
+
+                list.innerHTML += `
+                    <div class="flex items-center justify-between p-3 rounded-xl border ${trendClass}">
+                        <div class="flex items-center gap-3">
+                            <span class="text-2xl">${crop.emoji}</span>
+                            <div>
+                                <div class="font-bold text-sm">${crop.name}</div>
+                                <div class="text-[10px] opacity-70">Normal: ${formatRupiah(crop.sell)}</div>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <div class="font-mono font-bold text-lg leading-none">${formatRupiah(currentPrice)}</div>
+                            <div class="flex items-center justify-end gap-1 text-xs font-bold mt-1">
+                                ${arrow} <span>${sign}${percentChange}%</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            modal.classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeMarketReport() {
+            document.getElementById('market-report-modal').classList.add('hidden');
+            state.paused = false;
+        }
+
+        // --- DATA EXPORT TO CLOUD ---
+        function exportToCloud() {
+            if (state.mode !== 'single') { toast('System', 'Hanya bisa kirim data Single Player', 'error'); return; }
+            const dataToSend = { timestamp: new Date().toLocaleString('id-ID'), nama: state.p1.name, kelas: state.p1.class, rank: getTitle(state.p1.money).name, aset: state.p1.money, pertanyaan: `${state.p1.correctAnswers} / ${state.p1.totalQuestions}` };
+            fetch(APPS_SCRIPT_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(dataToSend) })
+            .then(() => { toast('Cloud', 'Data terkirim ke Spreadsheet!', 'success'); }).catch(err => { console.error(err); toast('Cloud', 'Gagal kirim data (Cek Konsol)', 'error'); });
+        }
+
+        // --- LEADERBOARD & SAVE SYSTEM ---
+        function saveScore(player) {
+            if (!player) return;
+            const scoreData = { name: player.name, className: player.class, money: player.money, inventory: player.inventory, date: new Date().toLocaleDateString() };
+            let scores = JSON.parse(localStorage.getItem(LEADERBOARD_KEY) || '[]');
+            scores.push(scoreData); scores.sort((a, b) => b.money - a.money); scores = scores.slice(0, 10);
+            localStorage.setItem(LEADERBOARD_KEY, JSON.stringify(scores));
+        }
+        function openLeaderboard() {
+            const scores = JSON.parse(localStorage.getItem(LEADERBOARD_KEY) || '[]');
+            const tbody = document.getElementById('leaderboard-body'); tbody.innerHTML = '';
+            if (scores.length === 0) { tbody.innerHTML = '<tr><td colspan="3" class="px-6 py-4 text-center text-slate-400">Belum ada data rekaman</td></tr>'; } 
+            else { scores.forEach((s, idx) => { let medal = idx === 0 ? '🥇 ' : (idx === 1 ? '🥈 ' : (idx === 2 ? '🥉 ' : '')); tbody.innerHTML += `<tr class="bg-white border-b hover:bg-slate-50"><td class="px-6 py-4 font-bold text-slate-700">${medal}${idx + 1}</td><td class="px-6 py-4"><div class="font-bold text-slate-800">${s.name}</div><div class="text-xs text-slate-500">${s.className}</div></td><td class="px-6 py-4 text-right font-mono font-bold text-green-600">${formatRupiah(s.money)}</td></tr>`; }); }
+            document.getElementById('leaderboard-modal').classList.remove('hidden');
+        }
+        function closeLeaderboard() { document.getElementById('leaderboard-modal').classList.add('hidden'); }
+
+        // --- DATA BACKUP ---
+        function openDataModal() { document.getElementById('data-modal').classList.remove('hidden'); }
+        function closeDataModal() { document.getElementById('data-modal').classList.add('hidden'); }
+        function downloadSave() { const scores = localStorage.getItem(LEADERBOARD_KEY); if(!scores) { toast('System', "Belum ada data tersimpan!", 'error'); return; } const blob = new Blob([scores], {type: "application/json"}); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `juragan_tani_backup_${new Date().toISOString().slice(0,10)}.json`; document.body.appendChild(a); a.click(); document.body.removeChild(a); }
+        function uploadSave(input) { const file = input.files[0]; if(!file) return; const reader = new FileReader(); reader.onload = function(e) { try { const data = JSON.parse(e.target.result); if(Array.isArray(data)) { localStorage.setItem(LEADERBOARD_KEY, JSON.stringify(data)); toast('System', "Data berhasil dipulihkan!", 'success'); setTimeout(() => location.reload(), 1500); } else { toast('System', "Format file salah!", 'error'); } } catch(err) { toast('System', "File rusak atau tidak valid!", 'error'); } }; reader.readAsText(file); }
+        function resetData() { localStorage.removeItem(LEADERBOARD_KEY); localStorage.removeItem(SAVE_STATE_KEY); toast('System', "Data dihapus.", 'success'); setTimeout(() => location.reload(), 1500); }
+
+        // --- EXIT LOGIC (IMPROVED SOFT RESET) ---
+        function confirmExit() { state.paused = true; const msg = document.getElementById('exit-save-msg'); if (state.mode === 'single') msg.classList.remove('hidden'); else msg.classList.add('hidden'); document.getElementById('exit-confirm-modal').classList.remove('hidden'); }
+        function closeExitConfirm() { document.getElementById('exit-confirm-modal').classList.add('hidden'); state.paused = false; }
+        
+        function doExit() { 
+            if (state.mode === 'single' && state.p1) { saveScore(state.p1); saveCurrentGame(); } 
+            if (gameLoopId) clearInterval(gameLoopId);
+            state.paused = false;
+            document.getElementById('game-container').classList.add('hidden');
+            document.getElementById('exit-confirm-modal').classList.add('hidden');
+            document.getElementById('winner-modal').classList.add('hidden');
+            state.p1 = null; state.p2 = null; state.gameTime = 0;
+            state.currentSeason = 0; // Reset season
+            document.getElementById('home-screen').classList.remove('hidden');
+            document.getElementById('home-screen').classList.add('flex');
+            updateMusicIcons();
+            // Clear weather effect
+            const weatherOverlay = document.getElementById('weather-effect');
+            if(weatherOverlay) weatherOverlay.className = "weather-overlay hidden";
+        }
+
+        function setupGame(mode) { state.mode = mode; document.getElementById('home-screen').classList.add('hidden'); document.getElementById('player-setup-modal').classList.remove('hidden'); if(mode==='multi') document.getElementById('setup-p2').classList.remove('hidden'); }
+        function updateDurationLabel(val) { const m = [6, 12, 36]; const l = ["6 Bulan", "1 Tahun", "3 Tahun"]; state.mpDuration = m[val]; document.getElementById('duration-val').innerText = l[val]; }
+        function confirmSetup() {
+            state.p1 = new Player('p1'); state.p1.name = document.getElementById('input-p1-name').value||'P1'; state.p1.class = document.getElementById('input-p1-class').value||'-';
+            if (state.mode === 'multi') {
+                state.p2 = new Player('p2'); state.p2.name = document.getElementById('input-p2-name').value||'P2'; state.p2.class = document.getElementById('input-p2-class').value||'-';
+                document.getElementById('player-setup-modal').classList.add('hidden'); initPreShop('medium');
+            } else { document.getElementById('player-setup-modal').classList.add('hidden'); document.getElementById('difficulty-modal').classList.remove('hidden'); }
+        }
+        function initPreShop(diff) {
+            state.diff = diff; const conf = DIFF_CONFIG[diff];
+            state.p1.money = conf.money; state.p1.maxMoney = conf.money;
+            if (state.mode === 'single') { document.getElementById('difficulty-modal').classList.add('hidden'); startMainGame(); toast('System', 'Selamat Datang! Silakan beli bibit di menu TOKO.', 'success'); return; }
+            if(state.p2) { state.p2.money = conf.money; state.p2.maxMoney = conf.money; }
+            document.getElementById('difficulty-modal').classList.add('hidden'); document.getElementById('pre-shop').classList.remove('hidden'); state.shopPhase = 'p1'; renderPreShop();
+        }
+
+        // --- SHOP & DETAIL ---
+        function openProductDetail(type, id) {
+            const item = type === 'seed' ? CROPS[id] : TOOLS[id];
+            state.activeProduct = { ...item, type, id };
+            state.qtyToBuy = 1;
+            document.getElementById('pd-icon').innerText = item.emoji || '📦'; document.getElementById('pd-name').innerText = item.name; document.getElementById('pd-desc').innerText = item.desc || (type==='seed' ? `Masa Panen: ${item.time} Hari` : '');
+            document.getElementById('pd-price').innerText = formatRupiah(item.cost); document.getElementById('pd-qty').innerText = state.qtyToBuy;
+            document.getElementById('pd-error').classList.add('hidden'); document.getElementById('btn-plus-qty').disabled = false; document.getElementById('btn-plus-qty').classList.remove('opacity-50', 'cursor-not-allowed');
+            document.getElementById('product-detail-modal').classList.remove('hidden');
+        }
+        function closeProductModal() { document.getElementById('product-detail-modal').classList.add('hidden'); }
+        function adjustQty(delta) {
+            const p = state.activeShopPlayer || (state.shopPhase==='p1'?state.p1:state.p2);
+            const price = state.activeProduct.cost; const newQty = state.qtyToBuy + delta;
+            
+            if (state.activeProduct.id === 'luck_potion') {
+                const totalOwned = (p.potionCount || 0); 
+                if (totalOwned + newQty > 10) return; 
+            }
+
+            if (newQty < 1) return;
+            if (newQty * price > p.money) { document.getElementById('pd-error').classList.remove('hidden'); document.getElementById('btn-plus-qty').disabled = true; document.getElementById('btn-plus-qty').classList.add('opacity-50', 'cursor-not-allowed'); return; } 
+            else { document.getElementById('pd-error').classList.add('hidden'); document.getElementById('btn-plus-qty').disabled = false; document.getElementById('btn-plus-qty').classList.remove('opacity-50', 'cursor-not-allowed'); }
+            state.qtyToBuy = newQty; document.getElementById('pd-qty').innerText = state.qtyToBuy;
+        }
+        function confirmAddToCart() {
+            const p = state.activeShopPlayer || (state.shopPhase==='p1'?state.p1:state.p2);
+            const { type, id, cost } = state.activeProduct;
+            const totalCost = cost * state.qtyToBuy;
+            if (p.money >= totalCost) {
+                p.money -= totalCost; 
+                playSfx('buy');
+
+                if (id === 'luck_potion') {
+                    p.potionCount = (p.potionCount || 0) + state.qtyToBuy;
+                    const rankLuck = (TITLES.length - 1 - p.currentTitleIndex) * 5;
+                    const potionLuck = p.potionCount * 3;
+                    const totalLuck = rankLuck + potionLuck;
+                    toast(p.id, `Luck Potion diminum! Total Luck: +${totalLuck.toFixed(1)}%`, 'success');
+                } else {
+                    p.inventory[id] += state.qtyToBuy;
+                    if (type === 'seed') { if (!p.selectedSeed || p.inventory[p.selectedSeed] === 0) p.selectedSeed = id; p.seedsBoughtCount += state.qtyToBuy; }
+                    state.sessionCart[id] = (state.sessionCart[id] || 0) + state.qtyToBuy;
+                }
+
+                if (type === 'tool' && TOOLS[id].type === 'once') { if (id.includes('cangkul')) for(let i=0;i<state.qtyToBuy;i++) p.addPlot(); if (id.includes('tractor')) { let n = id==='tractor'?2:4; for(let i=0;i<state.qtyToBuy*n;i++) p.addPlot(); } }
+                
+                closeProductModal();
+                
+                const preShopOpen = !document.getElementById('pre-shop').classList.contains('hidden');
+                if (preShopOpen) { renderPreShop(); } else {
+                    if (state.mode === 'single') { const btnSeeds = document.getElementById('shop-btn-seeds-p1'); if (btnSeeds) { const currentTab = btnSeeds.classList.contains('bg-green-100') ? 'seeds' : 'tools'; renderLocalShop('p1', currentTab); } renderGame(); } 
+                    else { const shopDrawer = document.getElementById(`shop-drawer-${p.id}`); if (shopDrawer && shopDrawer.classList.contains('open')) { const currentTab = document.getElementById(`shop-btn-seeds-${p.id}`).classList.contains('bg-green-100') ? 'seeds' : 'tools'; renderLocalShop(p.id, currentTab); renderGame(); } else { renderGame(); } }
+                }
+                
+                if (id !== 'luck_potion') toast(p.id, `Membeli ${state.qtyToBuy}x ${state.activeProduct.name}`, 'success');
+            } else { toast(p.id, 'Uang Tidak Cukup!', 'error'); }
+        }
+        function refundItem(id) {
+            const p = state.activeShopPlayer || (state.shopPhase==='p1'?state.p1:state.p2);
+            if (state.sessionCart[id] > 0 && p.inventory[id] > 0) {
+                const item = CROPS[id] || TOOLS[id]; p.money += item.cost; p.inventory[id]--; state.sessionCart[id]--;
+                if(state.sessionCart[id] === 0) delete state.sessionCart[id]; if(CROPS[id]) p.seedsBoughtCount--;
+                if (state.activeShopPlayer) { renderGame(); } else { renderPreShop(); }
+            }
+        }
+        function renderPreShop() {
+            const p = state.shopPhase === 'p1' ? state.p1 : state.p2;
+            document.getElementById('pre-shop-player-badge').innerText = p.name; document.getElementById('pre-shop-money').innerText = formatRupiah(p.money);
+            const seedC = document.getElementById('pre-shop-seeds'); seedC.innerHTML = '';
+            Object.values(CROPS).forEach(c => { 
+                if (c.isBonus) return;
+                let isLocked = false;
+                if(state.mode === 'single' && c.unlockReq && p.maxMoney < c.unlockReq) isLocked = true;
+                if (isLocked) { seedC.innerHTML += `<div class="flex justify-between items-center p-2 border rounded-lg bg-gray-100 item-locked"><div class="lock-overlay"><span class="bg-white/80 px-2 py-1 rounded shadow text-xs">🔒 Rank: ${c.unlockTitle}</span></div><div class="flex gap-2 items-center"><span class="text-xl grayscale">${c.emoji}</span><span class="font-bold text-sm text-slate-400">${c.name}</span></div><span class="text-xs font-bold text-slate-400">???</span></div>`; } 
+                else { seedC.innerHTML += `<div class="flex justify-between items-center p-2 border rounded-lg bg-white cursor-pointer hover:bg-green-50" onclick="openProductDetail('seed','${c.id}')"><div class="flex gap-2 items-center"><span class="text-xl">${c.emoji}</span><span class="font-bold text-sm">${c.name}</span></div><span class="text-xs font-bold text-green-600">${formatRupiah(c.cost)}</span></div>`; }
+            });
+            const toolC = document.getElementById('pre-shop-tools'); toolC.innerHTML = '';
+            Object.values(TOOLS).forEach(t => { 
+                if (t.reqMode && t.reqMode !== 'multi') return;
+                if(t.unlockPrice && p.maxMoney < t.unlockPrice) return; 
+                const owned = t.type === 'once' && p.inventory[t.id] > 0; 
+                toolC.innerHTML += `<div class="flex justify-between items-center p-2 border rounded-lg bg-white cursor-pointer hover:bg-blue-50" onclick="${!owned ? `openProductDetail('tool','${t.id}')` : ''}"><div class="flex gap-2 items-center"><span class="text-xl">${t.emoji}</span><span class="font-bold text-sm">${t.name}</span></div>${owned ? '<span class="text-xs text-blue-600 font-bold">Dimiliki</span>' : `<span class="text-xs font-bold text-green-600">${formatRupiah(t.cost)}</span>`}</div>`; 
+            });
+            renderCartList('pre-shop-cart');
+            const btn = document.getElementById('btn-start-farming');
+            btn.innerHTML = `<span>${state.mode==='multi'&&state.shopPhase==='p1'?'Lanjut P2':'Mulai'}</span> <i data-lucide="arrow-right" class="w-4 h-4"></i>`; btn.disabled = p.seedsBoughtCount === 0; btn.className = p.seedsBoughtCount > 0 ? "w-full bg-green-600 text-white py-3 rounded-xl font-bold hover:bg-green-700 flex items-center justify-center gap-2" : "w-full bg-gray-300 text-gray-500 py-3 rounded-xl font-bold flex items-center justify-center gap-2 cursor-not-allowed";
+        }
+        function renderCartList(cid) {
+            const c = document.getElementById(cid); c.innerHTML = ''; const all = {...CROPS, ...TOOLS}; let has = false;
+            Object.keys(state.sessionCart).forEach(k => { if(state.sessionCart[k] > 0) { has = true; c.innerHTML += `<div class="flex justify-between items-center p-2 border-b border-slate-100 last:border-0"><div class="flex items-center gap-2"><span class="text-lg">${all[k].emoji}</span> <span class="text-sm">${all[k].name}</span></div><div class="flex items-center gap-2"><span class="font-bold text-green-600">x${state.sessionCart[k]}</span> <button onclick="playSfx('button'); refundItem('${k}')" class="text-red-500 bg-red-100 rounded px-2 hover:bg-red-200">[-]</button></div></div>`; } });
+            if(!has) c.innerHTML = `<div class="text-center text-xs text-slate-400 py-4">Keranjang Kosong</div>`;
+        }
+        function finishPreShop() { state.sessionCart = {}; if(state.mode === 'multi' && state.shopPhase === 'p1') { state.shopPhase = 'p2'; renderPreShop(); } else { document.getElementById('pre-shop').classList.add('hidden'); startMainGame(); } }
+
+        // --- GAME START ---
+        function startMainGame() {
+            document.getElementById('game-container').classList.remove('hidden'); const layout = document.getElementById('game-layout'); layout.classList.remove('hidden'); layout.classList.add('flex');
+            
+            const saveBtn = document.getElementById('btn-quick-save');
+            const agropediaBtn = document.getElementById('btn-agropedia');
+            const questBtn = document.getElementById('btn-quest'); 
+            const seasonBadge = document.getElementById('season-badge');
+            const weatherOverlay = document.getElementById('weather-effect');
+            const robotBtn = document.getElementById('btn-robot'); // ROBOT BUTTON
+            
+            if (state.mode === 'single') {
+                if(saveBtn) saveBtn.classList.remove('hidden');
+                if(agropediaBtn) agropediaBtn.classList.remove('hidden');
+                if(questBtn) questBtn.classList.remove('hidden'); 
+                if(seasonBadge) seasonBadge.classList.remove('hidden'); 
+                if(robotBtn) robotBtn.classList.remove('hidden'); // Show robot button placeholder (visibility handled in loop)
+                
+                if (state.p1 && (!state.p1.dailyQuests || state.p1.dailyQuests.length === 0)) {
+                    generateDailyQuests(state.p1);
+                }
+            } else {
+                if(saveBtn) saveBtn.classList.add('hidden');
+                if(agropediaBtn) agropediaBtn.classList.add('hidden');
+                if(questBtn) questBtn.classList.add('hidden');
+                if(seasonBadge) seasonBadge.classList.add('hidden');
+                if(robotBtn) robotBtn.classList.add('hidden');
+                if(weatherOverlay) weatherOverlay.className = "weather-overlay hidden"; 
+            }
+
+            updateMusicIcons();
+            if(!state.marketTrends || Object.keys(state.marketTrends).length === 0) {
+                state.marketTrends = {};
+                Object.keys(CROPS).forEach(k => state.marketTrends[k] = 1.0);
+                updateMarket(); 
+            } else {
+                updateMarket(true);
+            }
+
+            let mpHtml = '';
+            ['p1', 'p2'].forEach((pid) => {
+                const color = pid === 'p1' ? 'blue' : 'orange'; const bg = pid === 'p1' ? 'bg-white/60' : 'bg-white/40';
+                mpHtml += `<div id="${pid}-area" class="w-1/2 flex flex-col ${bg} border-r border-slate-300 relative">
+                    <div class="bg-${color}-600 text-white p-2 flex justify-between items-center shadow-md shrink-0"><div class="font-bold flex gap-2 items-center text-xs"><i data-lucide="user" class="w-4 h-4"></i> <span id="mp-name-${pid}">${state[pid] ? state[pid].name : ''}</span></div><div class="flex flex-col items-end"><div class="font-mono font-bold text-xs" id="mp-${pid}-money">Rp 0</div><div id="mp-${pid}-title-badge" class="text-[8px] font-bold px-1 rounded-full bg-white/20 mt-0.5">Title</div></div></div>
+                    <div class="p-2 bg-white/80 border-b shrink-0 overflow-x-auto flex gap-2 justify-center items-center relative z-20">
+                        <button onclick="playSfx('button'); setTool('${pid}','hand')" id="mp-${pid}-hand" class="p-2 rounded-xl border-2 border-${color}-500 bg-${color}-50 text-${color}-600 w-12 h-12 flex flex-col items-center justify-center shadow-sm active:scale-95 transition-transform"><i data-lucide="hand" class="w-5 h-5"></i><span class="text-[8px] font-bold mt-0.5">Aksi</span></button>
+                        <button onclick="playSfx('button'); setTool('${pid}','water')" id="mp-${pid}-water" class="p-2 rounded-xl border-2 border-slate-200 bg-white hover:bg-slate-50 w-12 h-12 flex flex-col items-center justify-center shadow-sm active:scale-95 transition-transform"><i data-lucide="droplets" class="w-5 h-5 text-blue-400"></i><span class="text-[8px] font-bold mt-0.5 text-slate-500">Air</span></button>
+                        <button onclick="toggleTonicMenu('${pid}',this)" id="mp-${pid}-fertilizer" class="p-2 rounded-xl border-2 border-slate-200 bg-white hover:bg-slate-50 w-12 h-12 flex flex-col items-center justify-center shadow-sm active:scale-95 transition-transform relative"><i data-lucide="flask-conical" class="w-5 h-5 text-yellow-500"></i><span class="text-[8px] font-bold mt-0.5 text-slate-500">Nutrisi</span></button>
+                        <button onclick="togglePesticideMenu('${pid}',this)" id="mp-${pid}-pestisida" class="p-2 rounded-xl border-2 border-slate-200 bg-white hover:bg-slate-50 w-12 h-12 flex flex-col items-center justify-center shadow-sm active:scale-95 transition-transform relative"><i data-lucide="shield" class="w-5 h-5 text-red-500"></i><span class="text-[8px] font-bold mt-0.5 text-slate-500">Hama</span></button>
+                        <div class="w-px bg-slate-300 h-8 mx-1"></div>
+                        <button onclick="playSfx('button'); toggleLocalInventory('${pid}')" class="w-10 h-10 flex items-center justify-center rounded-lg bg-orange-50 text-orange-600 border border-orange-200 hover:bg-orange-100 shadow-sm"><i data-lucide="backpack" class="w-5 h-5"></i></button>
+                        <button onclick="playSfx('button'); toggleLocalShop('${pid}')" class="w-10 h-10 flex items-center justify-center rounded-lg bg-green-50 text-green-600 border border-green-200 hover:bg-green-100 shadow-sm"><i data-lucide="store" class="w-5 h-5"></i></button>
+                    </div>
+                    <div class="flex gap-2 p-2 bg-slate-100/80 justify-center border-b">
+                        <button id="btn-pu-pinjam-${pid}-mp" onclick="confirmPowerUp('${pid}','pinjam')" class="flex-1 py-2 px-1 text-[10px] font-bold rounded border bg-yellow-50 border-yellow-300 text-yellow-800 hover:bg-yellow-100 shadow-sm">💰 Pinjam</button>
+                        <button id="btn-pu-sabotase-${pid}-mp" onclick="confirmPowerUp('${pid}','sabotase')" class="flex-1 py-2 px-1 text-[10px] font-bold rounded border bg-red-50 border-red-300 text-red-800 hover:bg-red-100 shadow-sm">🦗 Sabotase</button>
+                        <button id="btn-pu-legend-${pid}-mp" onclick="confirmPowerUp('${pid}','legend')" class="flex-1 py-2 px-1 text-[10px] font-bold rounded border bg-purple-50 border-purple-300 text-purple-800 hover:bg-purple-100 shadow-sm">🚀 Legend</button>
+                    </div>
+                    <div class="flex-1 overflow-y-auto p-2 flex flex-col items-center relative">
+                        <div id="mp-${pid}-grid" class="grid grid-cols-4 gap-0 w-full max-w-[360px] border-4 border-[#3E2723] rounded overflow-hidden shadow-xl bg-[#5D4037]"></div>
+                        <div id="event-container-${pid}" class="absolute inset-0 bg-black/80 z-20 hidden flex-col items-center justify-center text-center p-4"><div class="bg-white p-3 rounded-xl max-w-xs w-full shadow-2xl"><h3 class="font-bold text-red-600 text-sm mb-1" id="event-title-${pid}">Event</h3><p class="text-[10px] text-slate-600 mb-3" id="event-desc-${pid}">Desc</p><div class="font-bold text-xs mb-2 bg-blue-50 p-2 rounded" id="quiz-q-${pid}">?</div><div id="quiz-opts-${pid}" class="space-y-1"></div></div></div>
+                        <div id="inv-drawer-${pid}" class="absolute bottom-0 left-0 w-full h-2/3 bg-white/95 border-t-4 border-orange-200 rounded-t-2xl shadow-[0_-5px_15px_rgba(0,0,0,0.2)] z-30 drawer-panel flex flex-col">
+                            <div class="p-3 border-b flex justify-between items-center bg-orange-50 rounded-t-2xl">
+                                <div class="font-bold text-orange-800 flex items-center gap-2"><i data-lucide="backpack" class="w-4 h-4"></i> Tas Saya</div>
+                                <button onclick="playSfx('button'); toggleLocalInventory('${pid}')" class="p-1 hover:bg-orange-200 rounded-full"><i data-lucide="x" class="w-4 h-4 text-orange-600"></i></button>
+                            </div>
+                            <div class="flex p-2 gap-2 bg-white border-b">
+                                <button onclick="renderLocalInventory('${pid}', 'seeds')" class="flex-1 py-1 text-xs font-bold rounded bg-green-100 text-green-700 hover:bg-green-200">Benih</button>
+                                <button onclick="renderLocalInventory('${pid}', 'tools')" class="flex-1 py-1 text-xs font-bold rounded bg-blue-100 text-blue-700 hover:bg-blue-200">Alat</button>
+                                <button onclick="renderLocalInventory('${pid}', 'produce')" class="flex-1 py-1 text-xs font-bold rounded bg-yellow-100 text-yellow-700 hover:bg-yellow-200">Gudang</button>
+                            </div>
+                            <div id="inv-list-${pid}" class="flex-1 overflow-y-auto p-3 space-y-2"></div>
+                        </div>
+                        <div id="shop-drawer-${pid}" class="absolute bottom-0 left-0 w-full h-2/3 bg-white/95 border-t-4 border-green-200 rounded-t-2xl shadow-[0_-5px_15px_rgba(0,0,0,0.2)] z-30 drawer-panel flex flex-col">
+                            <div class="p-3 border-b flex justify-between items-center bg-green-50 rounded-t-2xl">
+                                <div class="font-bold text-green-800 flex items-center gap-2"><i data-lucide="store" class="w-4 h-4"></i> Toko Lokal</div>
+                                <button onclick="toggleLocalShop('${pid}')" class="p-1 hover:bg-green-200 rounded-full"><i data-lucide="x" class="w-4 h-4 text-green-600"></i></button>
+                            </div>
+                            <div class="flex p-2 gap-2 bg-white border-b">
+                                <button id="shop-btn-seeds-${pid}" onclick="renderLocalShop('${pid}', 'seeds')" class="flex-1 py-1 text-xs font-bold rounded bg-green-100 text-green-700 hover:bg-green-200">Benih</button>
+                                <button id="shop-btn-tools-${pid}" onclick="renderLocalShop('${pid}', 'tools')" class="flex-1 py-1 text-xs font-bold rounded bg-blue-100 text-blue-700 hover:bg-blue-200">Alat</button>
+                            </div>
+                            <div id="shop-list-${pid}" class="flex-1 overflow-y-auto p-3 space-y-2"></div>
+                        </div>
+                    </div>
+                </div>`;
+            });
+
+            if(state.mode === 'single') {
+                layout.innerHTML = `<div id="sp-layout" class="w-full flex flex-col relative bg-green-50/50 h-full">
+                    <div class="w-full max-w-3xl mx-auto mt-2 px-4 z-10 relative flex flex-col gap-2">
+                        <!-- Top Row: Money & Seed -->
+                        <div class="flex justify-between items-end">
+                            <div class="glass-panel px-4 py-2 rounded-xl shadow-sm flex items-center gap-3">
+                                <div class="text-xs text-slate-500 uppercase font-bold">Saldo</div>
+                                <div class="text-2xl font-mono font-bold text-green-700" id="sp-money">Rp 0</div>
+                            </div>
+                            <div class="glass-panel px-3 py-1 rounded-lg border text-xs font-bold text-slate-600 flex items-center cursor-pointer shadow-sm hover:scale-105 transition" onclick="playSfx('button'); toggleLocalInventory('p1')" id="sp-active-seed"><span>Bibit: -</span></div>
+                        </div>
+                        
+                        <!-- Info Row: Rank, Luck, Progress -->
+                        <div class="flex flex-wrap items-center gap-2">
+                             <div id="sp-title-badge" class="bg-yellow-100 border border-yellow-300 text-yellow-800 px-2 py-1 rounded-lg text-[10px] font-bold w-fit shadow-sm flex items-center gap-1">
+                                <i data-lucide="award" class="w-3 h-3"></i> <span>Farmer Warrior</span>
+                            </div>
+                            <div id="sp-luck-badge" class="bg-purple-100 border border-purple-300 text-purple-800 px-2 py-1 rounded-lg text-[10px] font-bold w-fit shadow-sm flex items-center gap-1 transition-all">
+                                <i>🍀</i> <span>Luck: +0.0%</span>
+                            </div>
+                            <div id="sp-rank-progress-container" class="flex-1 max-w-[150px] hidden flex-col justify-center">
+                                <div class="w-full bg-slate-200 rounded-full h-1.5 mb-0.5">
+                                    <div id="sp-rank-bar" class="bg-blue-500 h-1.5 rounded-full" style="width: 0%"></div>
+                                </div>
+                                <div id="sp-rank-text" class="text-[8px] text-slate-500 font-bold leading-none">Next: Rp 200k</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex-1 p-4 overflow-y-auto flex flex-col items-center relative z-0">
+                        <div id="sp-grid" class="grid grid-cols-4 gap-0 w-full max-w-3xl mb-40 border-8 border-[#3E2723] rounded-lg overflow-hidden shadow-2xl bg-[#5D4037]"></div>
+                    </div>
+                    
+                    <div class="absolute top-24 right-4 z-10 w-36 bg-white/80 backdrop-blur rounded-xl border border-slate-200 shadow-xl p-2 flex flex-col gap-2">
+                        <div class="text-[10px] font-bold text-slate-500 text-center uppercase tracking-wide border-b border-slate-300 pb-1 mb-1">⚡ Power Up</div>
+                        <button id="btn-pu-pinjam-p1" onclick="confirmPowerUp('p1','pinjam')" class="btn-powerup-premium bg-gradient-to-r from-yellow-100 to-yellow-50 border-yellow-200 text-yellow-800"><span class="text-xl">💰</span><div class="text-left"><div class="text-[10px] font-bold">Pinjam</div><div class="text-[8px] opacity-70">+50k Modal</div></div></button>
+                        <button id="btn-pu-legend-p1" onclick="confirmPowerUp('p1','legend')" class="btn-powerup-premium bg-gradient-to-r from-purple-100 to-purple-50 border-purple-200 text-purple-800"><span class="text-xl">🚀</span><div class="text-left"><div class="text-[10px] font-bold">Legend</div><div class="text-[8px] opacity-70">Panen x2</div></div></button>
+                        <button id="btn-pu-protector-p1" onclick="confirmPowerUp('p1','protector')" class="btn-powerup-premium bg-gradient-to-r from-blue-100 to-blue-50 border-blue-200 text-blue-800"><span class="text-xl">🛡️</span><div class="text-left"><div class="text-[10px] font-bold">Protect</div><div class="text-[8px] opacity-70">Kebal Hama</div></div></button>
+                    </div>
+
+                    <div id="sp-inv-modal" class="fixed inset-0 z-[100] bg-black/50 backdrop-blur-sm hidden flex items-center justify-center p-4">
+                        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md flex flex-col max-h-[80vh] modal-enter relative">
+                            <div class="p-4 border-b flex justify-between items-center bg-orange-50 rounded-t-2xl">
+                                <h3 class="font-bold text-lg text-orange-800 flex items-center gap-2"><i data-lucide="backpack" class="w-5 h-5"></i> Tas Penyimpanan</h3>
+                                <button onclick="playSfx('button'); toggleLocalInventory('p1')" class="p-2 hover:bg-orange-200 rounded-full transition-colors"><i data-lucide="x" class="w-5 h-5 text-orange-600"></i></button>
+                            </div>
+                            <div class="flex p-3 gap-2 bg-white border-b">
+                                <button onclick="renderLocalInventory('p1', 'seeds')" class="flex-1 py-2 text-sm font-bold rounded-lg bg-green-100 text-green-700 hover:bg-green-200">Benih</button>
+                                <button onclick="renderLocalInventory('p1', 'tools')" class="flex-1 py-2 text-sm font-bold rounded-lg bg-blue-100 text-blue-700 hover:bg-blue-200">Alat</button>
+                                <button onclick="renderLocalInventory('p1', 'produce')" class="flex-1 py-2 text-sm font-bold rounded-lg bg-yellow-100 text-yellow-700 hover:bg-yellow-200">Gudang</button>
+                            </div>
+                            <div id="inv-list-p1" class="flex-1 overflow-y-auto p-4 space-y-2"></div>
+                        </div>
+                    </div>
+
+                    <div id="sp-shop-modal" class="fixed inset-0 z-[100] bg-black/50 backdrop-blur-sm hidden flex items-center justify-center p-4">
+                        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md flex flex-col max-h-[80vh] modal-enter relative">
+                            <div class="p-4 border-b flex justify-between items-center bg-green-50 rounded-t-2xl">
+                                <h3 class="font-bold text-lg text-green-800 flex items-center gap-2"><i data-lucide="store" class="w-5 h-5"></i> Toko Pertanian</h3>
+                                <button onclick="toggleLocalShop('p1')" class="p-2 hover:bg-green-200 rounded-full transition-colors"><i data-lucide="x" class="w-5 h-5 text-green-600"></i></button>
+                            </div>
+                            <div class="flex p-3 gap-2 bg-white border-b">
+                                <button id="shop-btn-seeds-p1" onclick="renderLocalShop('p1', 'seeds')" class="flex-1 py-2 text-sm font-bold rounded-lg bg-green-100 text-green-700 hover:bg-green-200">Benih</button>
+                                <button id="shop-btn-tools-p1" onclick="renderLocalShop('p1', 'tools')" class="flex-1 py-1 text-xs font-bold rounded-lg bg-blue-100 text-blue-700 hover:bg-blue-200">Alat</button>
+                            </div>
+                            <div id="shop-list-p1" class="flex-1 overflow-y-auto p-4 space-y-2"></div>
+                        </div>
+                    </div>
+
+                    <div class="absolute bottom-6 left-1/2 -translate-x-1/2 glass-panel bg-white/95 p-2 rounded-3xl shadow-2xl flex items-end gap-2 z-30 overflow-x-auto max-w-[95%]">
+                        <button onclick="playSfx('button'); setTool('p1','hand')" id="sp-btn-hand" class="btn-tool-big border-blue-300 text-blue-600 bg-blue-50"><i data-lucide="hand" class="w-6 h-6"></i><span class="btn-label">Tanam</span></button>
+                        <button onclick="playSfx('button'); setTool('p1','water')" id="sp-btn-water" class="btn-tool-big border-slate-200 text-slate-500"><i data-lucide="droplets" class="w-6 h-6 text-blue-400"></i><span class="btn-label">Siram</span></button>
+                        <button onclick="toggleTonicMenu('p1',this)" id="sp-btn-fertilizer" class="btn-tool-big border-slate-200 text-slate-500 relative"><i data-lucide="flask-conical" class="w-6 h-6 text-yellow-500"></i><span class="btn-label">Nutrisi</span></button>
+                        <button onclick="togglePesticideMenu('p1',this)" id="sp-btn-pestisida" class="btn-tool-big border-slate-200 text-slate-500 relative"><i data-lucide="shield" class="w-6 h-6 text-red-500"></i><span class="btn-label">Hama</span></button>
+                        <div class="w-px h-12 bg-slate-300 mx-1"></div>
+                        <button onclick="playSfx('button'); toggleLocalInventory('p1')" class="btn-tool-big border-orange-200 text-orange-600 bg-orange-50/50"><i data-lucide="backpack" class="w-6 h-6"></i><span class="btn-label">Tas</span></button>
+                        <button onclick="playSfx('button'); toggleLocalShop('p1')" class="btn-tool-big border-green-200 text-green-600 bg-green-50/50"><i data-lucide="store" class="w-6 h-6"></i><span class="btn-label">Toko</span></button>
+                    </div>
+                </div>`;
+            } else { layout.innerHTML = mpHtml; }
+            
+            // --- FIXED GAME LOOP INIT ---
+            renderGame(); 
+            if(gameLoopId) clearInterval(gameLoopId);
+            gameLoopId = setInterval(gameLoop, 200); 
+            lucide.createIcons();
+        }
+
+        // --- ROBOT LOGIC ---
+        function toggleRobot() {
+            state.p1.robotActive = !state.p1.robotActive;
+            renderGame();
+            toast('p1', state.p1.robotActive ? "Robot: AKTIF" : "Robot: TIDAK AKTIF", state.p1.robotActive ? "success" : "error");
+        }
+
+        function runRobotLogic(p) {
+            if (!p.robotActive) return;
+
+            p.plots.forEach(pl => {
+                // 1. Auto Prep (Clear Dead/Harvested)
+                if (pl.dead || pl.needsPrep) {
+                    const cost = pl.dead ? 2000 : 500;
+                    if (p.money >= cost) {
+                        p.money -= cost;
+                        pl.dead = false; pl.needsPrep = false; pl.crop = null;
+                        // No toast to reduce spam
+                    }
+                }
+
+                // 2. Auto Pest (Buy if needed)
+                if (pl.crop && !pl.dead && pl.pest) {
+                    if (p.inventory.pestisida === 0 && p.money >= 500) {
+                        p.money -= 500; p.inventory.pestisida++;
+                    }
+                    if (p.inventory.pestisida > 0) {
+                        p.inventory.pestisida--;
+                        pl.pest = false; pl.pestImmunity = true;
+                    }
+                }
+
+                // 3. Auto Fertilizer (Buy if needed, only if not full growth)
+                if (pl.crop && !pl.dead && pl.growth < 100 && !pl.pest) {
+                    if (p.inventory.fertilizer === 0 && p.money >= 800) {
+                        p.money -= 800; p.inventory.fertilizer++;
+                    }
+                    if (p.inventory.fertilizer > 0) {
+                        p.inventory.fertilizer--;
+                        // Apply boost
+                        let boost = 0; const cropTier = CROPS[pl.crop].tier;
+                        let efficiency = 1.0 - ((cropTier - 1) * 0.05); 
+                        boost = (p.inventory.drone > 0 ? 40 : 20) * efficiency;
+                        boost = Math.max(boost, 5); pl.growth = Math.min(pl.growth + boost, 99.9);
+                    }
+                }
+
+                // 4. Auto Plant (If empty)
+                if (!pl.crop && !pl.dead && !pl.needsPrep) {
+                    // Find first available seed
+                    for (const key in CROPS) {
+                        if (p.inventory[key] > 0) {
+                            p.inventory[key]--;
+                            pl.crop = key; pl.growth = 0; pl.water = 50; pl.pest = false; pl.pestImmunity = false; pl.pestImmunityCycles = 0; pl.mutation = null;
+                            break; // Plant one per plot per tick
+                        }
+                    }
+                }
+            });
+        }
+
+        function gameLoop() {
+            if(state.paused) return;
+            state.gameTime++;
+            if(state.gameTime % 20 === 0) {
+                state.gameDay++;
+                document.getElementById('global-timer').innerText = `Bln ${Math.ceil(state.gameDay/30)} - Hari ${state.gameDay%30||30}`;
+                if(state.mode === 'multi' && Math.ceil(state.gameDay/30) > state.mpDuration) endGameMP();
+            }
+            
+            if(state.gameTime % 150 === 0) updateMarket();
+
+            if (state.mode === 'single') {
+                const seasonIdx = Math.floor((state.gameDay - 1) / 60) % SEASONS.length;
+                if (state.currentSeason !== seasonIdx) {
+                    state.currentSeason = seasonIdx;
+                    const s = SEASONS[seasonIdx];
+                    toast('System', `Musim Berubah: ${s.name}! ${s.desc}`, 'success');
+                    const weatherOverlay = document.getElementById('weather-effect');
+                    weatherOverlay.className = `weather-overlay ${s.style}`;
+                    weatherOverlay.classList.remove('hidden');
+                    const badge = document.getElementById('season-badge');
+                    badge.innerHTML = `<span>${s.icon}</span> <span id="season-name">${s.name}</span>`;
+                    updateMarket(true);
+                }
+
+                // --- ROBOT LOGIC EXECUTION (Throttled to every 5 ticks to be safe/visual) ---
+                if (state.gameTime % 5 === 0 && state.p1.inventory.robot > 0) {
+                    runRobotLogic(state.p1);
+                }
+            }
+
+            const players = state.mode === 'single' ? [state.p1] : [state.p1, state.p2];
+            players.forEach(p => {
+                if (p.firstPlantTime === null && p.plots.some(pl => pl.crop)) { p.firstPlantTime = state.gameTime; }
+                if (p.firstPlantTime !== null && !p.activeEvent) {
+                    let interval = 0;
+                    if (state.mode === 'single') {
+                        if (state.diff === 'easy') interval = 300; 
+                        else if (state.diff === 'medium') interval = 200; 
+                        else if (state.diff === 'hard') interval = 140; 
+                    } else { interval = 200; }
+                    const elapsed = state.gameTime - p.firstPlantTime;
+                    if (elapsed > 0 && elapsed % interval === 0) triggerEvent(p);
+                }
+
+                if(p.money > p.maxMoney) p.maxMoney = p.money;
+                
+                if (state.mode === 'single') {
+                    const currentTitleObj = getTitle(p.money);
+                    const titleIdx = TITLES.indexOf(currentTitleObj);
+                    if (titleIdx < p.currentTitleIndex) {
+                        p.currentTitleIndex = titleIdx;
+                        showRankUpModal(currentTitleObj);
+                    }
+                    const milestone = Math.floor(p.money / 500000);
+                    if (milestone > p.lastStrawberryMilestone) {
+                        p.lastStrawberryMilestone = milestone;
+                        showStrawberryModal();
+                    }
+                }
+
+                p.plots.forEach(pl => {
+                    if(pl.crop && !pl.dead) {
+                        if (pl.growth >= 100) {
+                            if (!pl.mutation && state.mode === 'single') {
+                                const cropTier = CROPS[pl.crop].tier;
+                                let luckBonus = (p.potionCount || 0) * 3;
+                                let mutateChance = Math.max(1, 10 - (cropTier - 1) * 2) + luckBonus; 
+                                
+                                if (Math.random() * 100 < mutateChance) {
+                                    const rand = Math.random() * 100;
+                                    if (rand > 99) pl.mutation = 'gold'; 
+                                    else if (rand > 95) pl.mutation = 'glowing'; 
+                                    else if (rand > 85) pl.mutation = 'rainbow'; 
+                                    else pl.mutation = 'giant'; 
+                                    
+                                    if(pl.mutation === 'gold' || pl.mutation === 'glowing') {
+                                        const cData = CROPS[pl.crop];
+                                        const mData = MUTATIONS[pl.mutation];
+                                        const val = cData.sell * mData.multi;
+                                        showMutationModal(cData, mData, val);
+                                    } else {
+                                        toast(p.id, `Mutasi ${MUTATIONS[pl.mutation].name}!`, 'success');
+                                    }
+                                } else {
+                                    pl.mutation = 'none'; 
+                                }
+                            }
+                            if(!state.paused) harvest(p, pl);
+                        } else {
+                            let dry = DIFF_CONFIG[state.mode==='single'?state.diff:'medium'].dryRate;
+                            let pestMod = 1.0;
+                            let growthMod = 1.0;
+
+                            if (state.mode === 'single') {
+                                const s = SEASONS[state.currentSeason];
+                                if (s.id === 'rain') {
+                                    if (pl.water < 100) pl.water += 0.5; 
+                                    dry = 0; 
+                                } else {
+                                    dry *= s.dry;
+                                }
+                                pestMod = s.pest;
+                                growthMod = s.growth;
+                            }
+
+                            const cropTier = CROPS[pl.crop].tier;
+                            dry *= (1 + (cropTier - 1) * 0.2); 
+                            
+                            // SPRINKLER LOGIC UPDATE (AUTO WATER)
+                            if(p.inventory.sprinkler > 0) dry *= 0.5; 
+                            if(p.inventory.sprinkler_lvl2 > 0) {
+                                dry = 0; // Stop drying
+                                if (pl.water < 100) pl.water = Math.min(pl.water + 2, 100); // Auto refill
+                            }
+
+                            if(pl.water > 0) pl.water -= dry;
+                            
+                            let immune = pl.pestImmunity || pl.pestImmunityCycles > 0;
+                            let pestChance = DIFF_CONFIG[state.mode==='single'?state.diff:'medium'].pestChance;
+                            pestChance *= (1 + (cropTier - 1) * 0.1);
+                            pestChance *= pestMod; 
+
+                            if(!pl.pest && !immune && Math.random() < pestChance) pl.pest = true;
+                            
+                            if(pl.water <= 0 || pl.pest) { pl.warning = true; if(Math.random() < 0.001) pl.dead = true; } 
+                            else { 
+                                pl.warning = false; 
+                                let growthTick = (100 / (CROPS[pl.crop].time * 20));
+                                growthTick *= growthMod; 
+                                pl.growth += growthTick; 
+                            }
+                        }
+                    }
+                });
+            });
+            if(state.gameTime % 5 === 0) renderGame();
+            
+            // Update Robot Button Visual
+            const robotBtn = document.getElementById('btn-robot');
+            if (robotBtn && state.mode === 'single' && state.p1) {
+                if (state.p1.inventory.robot > 0) {
+                    robotBtn.classList.remove('hidden');
+                    robotBtn.className = state.p1.robotActive 
+                        ? "text-xs font-bold bg-blue-600 text-white border border-blue-800 px-3 py-1 rounded hover:opacity-80 shadow-lg relative animate-pulse" 
+                        : "text-xs font-bold bg-slate-200 text-slate-500 border border-slate-300 px-3 py-1 rounded hover:opacity-80 shadow-sm relative";
+                } else {
+                    robotBtn.classList.add('hidden');
+                }
+            }
+        }
+
+        function harvest(p, pl) {
+            let val = CROPS[pl.crop].sell;
+            
+            if (state.mode === 'single') {
+                if (!p.unlockedEncyclopedia.includes(pl.crop)) {
+                    p.unlockedEncyclopedia.push(pl.crop);
+                    toast(p.id, `Agropedia: Info ${CROPS[pl.crop].name} Terbuka!`, 'success');
+                }
+                updateQuestProgress(p, 'harvest_any', 1);
+            }
+
+            if (pl.mutation && pl.mutation !== 'none') { 
+                val *= MUTATIONS[pl.mutation].multi;
+                if(p.legendaryBuffCount > 0) { val *= 2; p.legendaryBuffCount--; toast(p.id, 'Legendary Bonus!', 'success'); }
+                p.money += val;
+                playSfx('harvest');
+                toast(p.id, `Panen Mutasi Langka +${formatRupiah(val)}!`, 'success');
+            } else {
+                if (!p.produce) p.produce = { bayam:0, jagung:0, tomat:0, cabai:0, melon:0, stroberi: 0 }; 
+                p.produce[pl.crop] = (p.produce[pl.crop] || 0) + 1;
+                playSfx('harvest');
+                toast(p.id, 'Panen disimpan di Gudang', 'success');
+            }
+
+            pl.pestImmunity = false; if(pl.pestImmunityCycles > 0) pl.pestImmunityCycles--; 
+            pl.mutation = null; pl.crop = null; pl.growth = 0; pl.needsPrep = true; pl.water = 50; pl.pest = false; 
+        }
+
+        function sellProduce(pid, cropId) {
+            const p = pid==='p1'?state.p1:state.p2;
+            const qty = p.produce[cropId];
+            if (qty > 0) {
+                const basePrice = CROPS[cropId].sell;
+                let trend = state.marketTrends[cropId] || 1.0;
+                if (state.mode === 'single') {
+                    trend *= SEASONS[state.currentSeason].price;
+                }
+
+                const finalPrice = Math.floor(basePrice * trend);
+                const total = finalPrice * qty;
+                
+                p.money += total;
+                p.produce[cropId] = 0;
+                
+                playSfx('buy'); 
+                toast(pid, `Terjual ${qty}x ${CROPS[cropId].name} (+${formatRupiah(total)})`, 'success');
+                
+                if(state.mode === 'single') updateQuestProgress(p, 'earn_money', total);
+
+                renderLocalInventory(pid, 'produce');
+                renderGame();
+                
+                const reportModal = document.getElementById('market-report-modal');
+                if(reportModal && !reportModal.classList.contains('hidden')) openMarketReport();
+            }
+        }
+
+        function handleAction(p, idx) {
+            const pl = p.plots[idx];
+            if(pl.dead) { if(p.tool === 'revive_tonic') { if(p.inventory.revive_tonic > 0) { p.inventory.revive_tonic--; pl.dead = false; pl.water = 50; toast(p.id, 'Tanaman Bangkit!', 'success'); } else toast(p.id, 'Stok Tonik Habis', 'error'); } else { if(p.money >= 2000) { p.money -= 2000; pl.dead = false; pl.crop = null; pl.needsPrep = true; } else toast(p.id, 'Uang Kurang', 'error'); } renderGame(); return; }
+            if(pl.needsPrep) { if(p.money >= 500) { p.money -= 500; pl.needsPrep = false; } else toast(p.id, 'Uang Kurang', 'error'); renderGame(); return; }
+            if(p.tool === 'hand') { 
+                if(!pl.crop) { 
+                    if(p.selectedSeed && p.inventory[p.selectedSeed] > 0) { 
+                        p.inventory[p.selectedSeed]--; 
+                        pl.crop = p.selectedSeed; pl.growth = 0; pl.water = 50; pl.pest = false; pl.pestImmunity = false; pl.pestImmunityCycles = 0; pl.mutation = null;
+                        playSfx('plant');
+                        toast(p.id, 'Tanam Sukses', 'success'); 
+                    } else toggleLocalInventory(p.id); 
+                } 
+            }
+            else if (p.tool === 'water' && pl.crop) { 
+                pl.water = Math.min(pl.water + 40, 100); 
+                playSfx('water');
+            }
+            else if ((p.tool === 'pestisida' || p.tool === 'pestisida_lvl2') && pl.crop) { 
+                const cropTier = CROPS[pl.crop].tier; let cost = cropTier; 
+                if (pl.crop === 'stroberi') cost = (p.tool === 'pestisida_lvl2') ? 2 : 3;
+                if (p.inventory[p.tool] >= cost) { 
+                    p.inventory[p.tool] -= cost; pl.pest = false; 
+                    playSfx('pest');
+                    if(p.tool === 'pestisida_lvl2') { pl.pestImmunityCycles = 2; toast(p.id, 'Lahan Kebal 2 Panen!', 'success'); } 
+                    else { pl.pestImmunity = true; toast(p.id, 'Tanaman Kebal!', 'success'); } 
+                } else toast(p.id, `Butuh ${cost}x ${TOOLS[p.tool].name}!`, 'error'); 
+            }
+            else if ((p.tool === 'fertilizer' || p.tool === 'fertilizer_pro') && pl.crop && pl.growth < 100) { 
+                let cost = 1; if (pl.crop === 'stroberi') cost = (p.tool === 'fertilizer_pro') ? 2 : 3;
+                if(p.inventory[p.tool] >= cost) { 
+                    p.inventory[p.tool] -= cost; 
+                    let boost = 0; const cropTier = CROPS[pl.crop].tier;
+                    if (p.tool === 'fertilizer_pro') { let efficiency = 1.0 - ((cropTier - 1) * 0.02); boost = 50 * efficiency; } 
+                    else { let efficiency = 1.0 - ((cropTier - 1) * 0.05); boost = (p.inventory.drone > 0 ? 40 : 20) * efficiency; }
+                    boost = Math.max(boost, 5); pl.growth = Math.min(pl.growth + boost, 99.9); 
+                    playSfx('fertilizer');
+                    toast(p.id, `Dipupuk (+${Math.floor(boost)}%)`, 'success'); 
+                } else toast(p.id, `Butuh ${cost}x ${TOOLS[p.tool].name}!`, 'error'); 
+            }
+            else if (p.tool === 'luck_potion') {
+                if (p.inventory.luck_potion > 0) {
+                    if ((p.potionCount || 0) >= 10) {
+                        toast(p.id, 'Keberuntungan Maksimal!', 'error');
+                    } else {
+                        p.inventory.luck_potion--;
+                        p.potionCount = (p.potionCount || 0) + 1;
+                        const rankLuck = (TITLES.length - 1 - p.currentTitleIndex) * 5;
+                        const potionLuck = p.potionCount * 3;
+                        const totalLuck = rankLuck + potionLuck;
+                        toast(p.id, `Luck Up! Total: +${totalLuck.toFixed(1)}%`, 'success');
+                    }
+                } else {
+                    toast(p.id, 'Stok Potion Habis!', 'error');
+                }
+            }
+            renderGame();
+        }
+
+        function toggleMenu(pid, btn, type) { 
+            ['tonic-popup', 'pesticide-popup'].forEach(id => document.getElementById(id).classList.add('hidden')); 
+            const popupId = type === 'tonic' ? 'tonic-popup' : 'pesticide-popup'; const popup = document.getElementById(popupId); const p = pid==='p1'?state.p1:state.p2; state.popupTarget = pid; 
+            if(type === 'tonic') { 
+                document.getElementById('popup-qty-fert').innerText = p.inventory.fertilizer; document.getElementById('popup-qty-revive').innerText = p.inventory.revive_tonic;
+                const btnPro = document.getElementById('btn-popup-fert-pro');
+                if (state.mode === 'single') { btnPro.classList.remove('hidden'); btnPro.classList.add('flex'); document.getElementById('popup-qty-fert-pro').innerText = p.inventory.fertilizer_pro; } 
+                else { btnPro.classList.add('hidden'); btnPro.classList.remove('flex'); }
+            } else { document.getElementById('popup-qty-pest').innerText = p.inventory.pestisida; document.getElementById('popup-qty-pest2').innerText = p.inventory.pestisida_lvl2; } 
+            const rect = btn.getBoundingClientRect(); popup.style.top = (rect.top - 120) + 'px'; popup.style.left = (rect.left - 20) + 'px'; popup.classList.remove('hidden'); 
+        }
+        function toggleTonicMenu(pid, btn) { toggleMenu(pid, btn, 'tonic'); }
+        function togglePesticideMenu(pid, btn) { toggleMenu(pid, btn, 'pest'); }
+        function selectSubTool(type) { setTool(state.popupTarget, type); document.getElementById('tonic-popup').classList.add('hidden'); document.getElementById('pesticide-popup').classList.add('hidden'); }
+
+        function getPlayerTitle(money) {
+            if (money >= 10000000) return "Mythic Farmer";
+            if (money >= 5000000) return "Legendary Farmer";
+            if (money >= 1000000) return "Epic Farmer";
+            if (money >= 500000) return "Master Farmer";
+            if (money >= 200000) return "Elite Farmer";
+            return "Farmer Warrior";
+        }
+
+        function showMutationModal(crop, mutation, value) {
+            state.paused = true;
+            document.getElementById('mut-modal-icon').innerText = mutation.id === 'glowing' ? '✨' : '👑';
+            document.getElementById('mut-modal-crop').innerText = crop.name;
+            document.getElementById('mut-modal-type').innerText = mutation.name;
+            document.getElementById('mut-modal-type').className = mutation.id === 'glowing' ? 'text-blue-300 drop-shadow-md' : 'text-yellow-400 drop-shadow-md';
+            document.getElementById('mut-modal-price').innerText = formatRupiah(value);
+            document.getElementById('mutation-modal').classList.remove('hidden');
+        }
+
+        function closeMutationModal() { document.getElementById('mutation-modal').classList.add('hidden'); state.paused = false; }
+        function showRankUpModal(titleObj) { state.paused = true; document.getElementById('rank-up-name').innerText = titleObj.name; document.getElementById('rank-up-name').className = `text-xl font-bold mb-6 ${titleObj.color}`; document.getElementById('rank-up-msg').innerText = titleObj.msg; const benefitsList = document.getElementById('rank-up-benefits'); benefitsList.innerHTML = ''; const newUnlocks = []; Object.values(CROPS).forEach(c => { if(c.unlockReq === titleObj.limit) newUnlocks.push(c.name); }); Object.values(TOOLS).forEach(t => { if(t.unlockReq === titleObj.limit) newUnlocks.push(t.name); }); if(newUnlocks.length > 0) { newUnlocks.forEach(item => { benefitsList.innerHTML += `<li>🔓 ${item}</li>`; }); } else { benefitsList.innerHTML = '<li>✨ Status Bergengsi</li>'; } document.getElementById('rank-up-modal').classList.remove('hidden'); }
+        function closeRankUp() { document.getElementById('rank-up-modal').classList.add('hidden'); state.paused = false; }
+        function showStrawberryModal() { state.paused = true; document.getElementById('strawberry-modal').classList.remove('hidden'); }
+        function sellStrawberryBonus() { state.p1.money += 100000; toast('p1', 'Bonus dijual +100k', 'success'); document.getElementById('strawberry-modal').classList.add('hidden'); state.paused = false; renderGame(); }
+        function keepStrawberryBonus() { state.p1.inventory.stroberi += 1; toast('p1', 'Bibit Stroberi diterima!', 'success'); document.getElementById('strawberry-modal').classList.add('hidden'); state.paused = false; renderGame(); }
+
+        function renderGame() { if(state.mode === 'single') renderPlayer('p1', 'sp'); else { renderPlayer('p1', 'mp-p1'); renderPlayer('p2', 'mp-p2'); } }
+        function renderPlayer(pid, prefix) {
+            const p = pid === 'p1' ? state.p1 : state.p2; if(!p) return; 
+            const updateEl = (id, val) => { const el = document.getElementById(id); if(el) el.innerText = val; };
+            updateEl(`${prefix}-money`, formatRupiah(p.money));
+            if(state.mode === 'single') {
+                updateEl('sp-active-seed', p.selectedSeed ? `Bibit: ${CROPS[p.selectedSeed].name} (${p.inventory[p.selectedSeed]})` : "Pilih Bibit");
+                const badge = document.getElementById('sp-title-badge');
+                if(badge) {
+                    const title = getPlayerTitle(p.money);
+                    badge.querySelector('span').innerText = title;
+                    if (title.includes('Mythic')) badge.className = "bg-red-900 border border-red-500 text-white px-3 py-1 rounded-lg text-xs font-bold w-fit shadow-sm flex items-center gap-1 animate-pulse";
+                    else if (title.includes('Legendary')) badge.className = "bg-purple-100 border border-purple-300 text-purple-800 px-3 py-1 rounded-lg text-xs font-bold w-fit shadow-sm flex items-center gap-1";
+                    else if (title.includes('Epic')) badge.className = "bg-orange-100 border border-orange-300 text-orange-800 px-3 py-1 rounded-lg text-xs font-bold w-fit shadow-sm flex items-center gap-1";
+                    else if (title.includes('Master')) badge.className = "bg-blue-100 border border-blue-300 text-blue-800 px-3 py-1 rounded-lg text-xs font-bold w-fit shadow-sm flex items-center gap-1";
+                    else if (title.includes('Elite')) badge.className = "bg-green-100 border border-green-300 text-green-800 px-3 py-1 rounded-lg text-xs font-bold w-fit shadow-sm flex items-center gap-1";
+                    else badge.className = "bg-slate-100 border border-slate-300 text-slate-800 px-3 py-1 rounded-lg text-xs font-bold w-fit shadow-sm flex items-center gap-1";
+                }
+
+                const nextRank = getNextTitleInfo(p.money);
+                const progressContainer = document.getElementById('sp-rank-progress-container');
+                if (nextRank) {
+                    progressContainer.classList.remove('hidden');
+                    const currentRankLimit = TITLES.find(t => p.money >= t.limit).limit || 0;
+                    const totalNeeded = nextRank.next.limit - currentRankLimit;
+                    const currentProgress = p.money - currentRankLimit;
+                    const percent = Math.min(100, (currentProgress / totalNeeded) * 100);
+                    document.getElementById('sp-rank-bar').style.width = `${percent}%`;
+                    document.getElementById('sp-rank-text').innerText = `Next: Butuh ${formatRupiah(nextRank.diff)}`;
+                } else {
+                    progressContainer.classList.add('hidden');
+                }
+
+                const rankLuck = (TITLES.length - 1 - p.currentTitleIndex) * 5;
+                const potionLuck = (p.potionCount || 0) * 3;
+                const totalLuck = rankLuck + potionLuck;
+                const luckBadge = document.getElementById('sp-luck-badge');
+                if(luckBadge) luckBadge.querySelector('span').innerText = `Luck: +${totalLuck.toFixed(1)}%`;
+            }
+            const grid = document.getElementById(`${prefix}-grid`); if(!grid) return; grid.innerHTML = '';
+            p.plots.forEach((pl, idx) => {
+                const div = document.createElement('div');
+                let bg = 'bg-[#E5D3B3]'; if(pl.water > 40) bg = 'bg-[#8B5E3C]';
+                let content = '';
+                if(pl.dead) { bg = 'bg-slate-400'; content = '<span class="text-3xl">☠️</span>'; } else if(pl.needsPrep) { bg = 'bg-slate-200 opacity-80'; content = '<span class="text-2xl opacity-50">🍂</span>'; } else if(pl.crop) { 
+                    const c = CROPS[pl.crop]; const size = 0.5 + (pl.growth/100)*0.5; 
+                    let mutClass = ''; if (pl.mutation && pl.mutation !== 'none') mutClass = MUTATIONS[pl.mutation].class;
+                    content = `<div class="relative w-full h-full flex items-center justify-center">${pl.water < 30 ? '<div class="absolute -top-4 left-1/2 -translate-x-1/2 z-20 text-2xl drop-shadow-md water-alert">💧</div>' : ''}${pl.pest ? '<div class="absolute top-0 right-0 z-10 animate-pulse text-xl">🦗</div>' : ''}${pl.pestImmunity || pl.pestImmunityCycles > 0 ? '<div class="absolute top-0 right-0 z-10 text-[10px] bg-purple-500 text-white rounded-full px-1 border border-white">🛡️</div>' : ''}${pl.warning && !pl.pestImmunity && !pl.pestImmunityCycles ? '<div class="absolute top-0 left-0 z-10 animate-bounce text-sm">⚠️</div>' : ''}<div style="transform: scale(${size})" class="text-4xl transition-transform ${pl.pest?'pest-active':''} ${mutClass}">${c.emoji}</div>${pl.growth<100 ? `<div class="absolute bottom-0 w-full h-1 bg-white/30"><div class="bg-green-500 h-full transition-all" style="width:${pl.growth}%"></div></div>` : ''}</div>`; 
+                } else { content = `<span class="text-[9px] text-slate-500/50 font-bold">${p.tool==='hand'?(p.selectedSeed?'TANAM':'PILIH'):'LAHAN'}</span>`; }
+                div.className = `plot relative overflow-hidden ${bg} ${pl.warning&&!pl.dead?'critical-alert':''} flex items-center justify-center cursor-pointer`; div.innerHTML = content; div.onclick = () => handleAction(p, idx); grid.appendChild(div);
+            });
+        }
+        function setTool(pid, tool) { const p = pid === 'p1' ? state.p1 : state.p2; p.tool = tool; const prefix = state.mode === 'single' ? 'sp-btn' : `mp-${pid}`; document.querySelectorAll(`button[id^="${prefix}-"]`).forEach(b => { b.classList.remove('ring-4', 'ring-green-400', 'border-green-500'); }); let btnId = tool; if(tool === 'revive_tonic') btnId = 'fertilizer'; if(tool === 'fertilizer_pro') btnId = 'fertilizer'; if(tool === 'pestisida_lvl2') btnId = 'pestisida'; const btn = document.getElementById(`${prefix}-${btnId}`); if(btn) btn.classList.add('ring-4', 'ring-green-400', 'border-green-500'); }
+        
+        function toggleLocalInventory(pid) {
+            if (state.mode === 'single') { const modal = document.getElementById('sp-inv-modal'); const shopModal = document.getElementById('sp-shop-modal'); shopModal.classList.add('hidden'); if (modal.classList.contains('hidden')) { modal.classList.remove('hidden'); renderLocalInventory(pid, 'seeds'); state.paused = true; } else { modal.classList.add('hidden'); state.paused = false; } } 
+            else { const drawer = document.getElementById(`inv-drawer-${pid}`); const shopDrawer = document.getElementById(`shop-drawer-${pid}`); if(shopDrawer && shopDrawer.classList.contains('open')) shopDrawer.classList.remove('open'); const isOpen = drawer.classList.contains('open'); ['p1', 'p2'].forEach(id => { const d = document.getElementById(`inv-drawer-${id}`); if(d && id !== pid) d.classList.remove('open'); }); if(!isOpen) { drawer.classList.add('open'); renderLocalInventory(pid, 'seeds'); } else { drawer.classList.remove('open'); } }
+        }
+
+        function renderLocalInventory(pid, tab) {
+            const p = pid === 'p1' ? state.p1 : state.p2; const l = document.getElementById(`inv-list-${pid}`); if(!l) return; l.innerHTML = ''; 
+            
+            // Tab Logic
+            if(tab === 'produce') {
+                if (!p.produce) p.produce = { bayam:0, jagung:0, tomat:0, cabai:0, melon:0, stroberi: 0 };
+                let has = false;
+                Object.keys(p.produce).forEach(k => {
+                    if(p.produce[k] > 0) {
+                        has = true;
+                        // NEW: Use Specific Market Trend for display
+                        let trend = state.marketTrends[k] || 1.0;
+                        if(state.mode === 'single') trend *= SEASONS[state.currentSeason].price;
+
+                        const currentPrice = Math.floor(CROPS[k].sell * trend);
+                        const percentChange = Math.round((trend - 1) * 100);
+                        
+                        let trendColor = 'text-slate-600';
+                        if(trend > 1) trendColor = 'text-green-600';
+                        if(trend < 1) trendColor = 'text-red-600';
+                        
+                        l.innerHTML += `<div class="flex justify-between items-center p-2 border rounded bg-white shadow-sm">
+                            <div class="flex items-center gap-2">
+                                <span class="text-xl">${CROPS[k].emoji}</span>
+                                <div class="leading-tight">
+                                    <div class="text-xs font-bold text-slate-700">${CROPS[k].name}</div>
+                                    <div class="text-[10px] text-slate-500">Stok: ${p.produce[k]}</div>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <div class="text-[10px] font-bold ${trendColor} mb-1 flex items-center justify-end gap-1">
+                                    ${formatRupiah(currentPrice)} 
+                                    <span class="text-[9px] bg-slate-100 px-1 rounded">${percentChange > 0 ? '+' : ''}${percentChange}%</span>
+                                </div>
+                                <button onclick="playSfx('button'); sellProduce('${pid}','${k}')" class="text-[10px] font-bold bg-yellow-500 text-white px-3 py-1 rounded hover:bg-yellow-600 shadow-sm active:scale-95">Jual</button>
+                            </div>
+                        </div>`;
+                    }
+                });
+                if(!has) l.innerHTML = '<div class="text-center text-xs text-slate-400 italic py-4">Gudang kosong. Ayo panen!</div>';
+            } else {
+                // Seeds/Tools Logic
+                const items = tab === 'seeds' ? CROPS : TOOLS; let has = false;
+                Object.keys(items).forEach(k => { 
+                    if(p.inventory[k] > 0) { 
+                        has = true; const isSelected = p.selectedSeed === k && tab === 'seeds';
+                        let actionBtn = '';
+                        if (tab === 'seeds') {
+                            actionBtn = isSelected ? `<span class="text-[10px] font-bold text-green-600 border border-green-200 bg-green-50 px-2 py-1 rounded">Dipakai</span>` : `<button onclick="equipSeed('${p.id}','${k}')" class="text-[10px] font-bold bg-blue-500 text-white px-3 py-1 rounded hover:bg-blue-600 shadow-sm active:scale-95">Pakai</button>`;
+                        } else if (k === 'luck_potion') {
+                            actionBtn = `<button onclick="setTool('${p.id}','luck_potion')" class="text-[10px] font-bold bg-purple-500 text-white px-3 py-1 rounded hover:bg-purple-600 shadow-sm active:scale-95">Gunakan</button>`;
+                        }
+
+                        l.innerHTML += `<div class="flex justify-between items-center p-2 border rounded bg-slate-50 hover:bg-white shadow-sm transition-colors"><div class="flex items-center gap-2"><span class="text-xl">${items[k].emoji}</span><div class="leading-tight"><div class="text-xs font-bold text-slate-700">${items[k].name}</div><div class="text-[10px] text-slate-500">Miliki: ${p.inventory[k]}</div></div></div>${actionBtn}</div>`; 
+                    } 
+                });
+                if(!has) l.innerHTML = '<div class="text-center text-xs text-slate-400 italic py-4">Tas kosong untuk kategori ini.</div>';
+            }
+        }
+
+        function equipSeed(pid, id) { const p = pid==='p1'?state.p1:state.p2; p.selectedSeed = id; p.tool='hand'; if (state.mode === 'single') { document.getElementById('sp-inv-modal').classList.add('hidden'); state.paused = false; } else { document.getElementById(`inv-drawer-${pid}`).classList.remove('open'); } renderGame(); toast(pid, `Memilih ${CROPS[id].name}`, 'success'); }
+
+        function toggleLocalShop(pid) {
+            state.activeShopPlayer = pid === 'p1' ? state.p1 : state.p2;
+            if (state.mode === 'single') { const modal = document.getElementById('sp-shop-modal'); const invModal = document.getElementById('sp-inv-modal'); invModal.classList.add('hidden'); if (modal.classList.contains('hidden')) { modal.classList.remove('hidden'); renderLocalShop(pid, 'seeds'); state.paused = true; } else { modal.classList.add('hidden'); state.paused = false; state.activeShopPlayer = null; } } 
+            else { const drawer = document.getElementById(`shop-drawer-${pid}`); const invDrawer = document.getElementById(`inv-drawer-${pid}`); if(invDrawer && invDrawer.classList.contains('open')) invDrawer.classList.remove('open'); const isOpen = drawer.classList.contains('open'); ['p1', 'p2'].forEach(id => { const d = document.getElementById(`shop-drawer-${id}`); if(d && id !== pid) d.classList.remove('open'); }); if(!isOpen) { drawer.classList.add('open'); renderLocalShop(pid, 'seeds'); } else { drawer.classList.remove('open'); state.activeShopPlayer = null; } }
+        }
+
+        function renderLocalShop(pid, tab) {
+            const p = pid === 'p1' ? state.p1 : state.p2; const l = document.getElementById(`shop-list-${pid}`); if(!l) return;
+            document.getElementById(`shop-btn-seeds-${pid}`).className = tab === 'seeds' ? "flex-1 py-1 text-xs font-bold rounded bg-green-100 text-green-700 hover:bg-green-200" : "flex-1 py-1 text-xs font-bold rounded bg-slate-50 text-slate-500 hover:bg-slate-100";
+            document.getElementById(`shop-btn-tools-${pid}`).className = tab === 'tools' ? "flex-1 py-1 text-xs font-bold rounded bg-blue-100 text-blue-700 hover:bg-blue-200" : "flex-1 py-1 text-xs font-bold rounded bg-slate-50 text-slate-500 hover:bg-slate-100";
+            l.innerHTML = ''; const items = tab === 'seeds' ? CROPS : TOOLS;
+            Object.values(items).forEach(item => {
+                let isLocked = false; let lockMsg = "";
+                if (state.mode === 'single' && item.unlockReq && p.maxMoney < item.unlockReq) { isLocked = true; lockMsg = `🔒 Rank: ${item.unlockTitle}`; } 
+                else if (state.mode !== 'single' && item.unlockPrice && p.maxMoney < item.unlockPrice) { return; }
+                if (item.reqMode && item.reqMode !== state.mode) return;
+                if (item.isBonus) return;
+                if (item.id === 'luck_potion') { const totalLuck = (p.potionCount || 0); if (totalLuck >= 10) return; }
+
+                const owned = item.type === 'once' && p.inventory[item.id] > 0;
+                l.innerHTML += `<div class="flex justify-between items-center p-2 border rounded bg-white shadow-sm hover:bg-slate-50 transition-colors ${isLocked ? 'item-locked' : ''}">${isLocked ? `<div class="lock-overlay"><span class="bg-white/80 px-2 py-1 rounded shadow text-xs">${lockMsg}</span></div>` : ''}<div class="flex items-center gap-2"><span class="text-xl">${item.emoji}</span><div class="leading-tight"><div class="text-xs font-bold text-slate-700">${item.name}</div><div class="text-[10px] text-green-600 font-bold">${owned ? 'Dimiliki' : formatRupiah(item.cost)}</div></div></div>${!owned ? `<button onclick="playSfx('button'); openProductDetail('${tab === 'seeds' ? 'seed' : 'tool'}', '${item.id}')" class="text-[10px] font-bold bg-green-500 text-white px-3 py-1 rounded hover:bg-green-600 shadow-sm active:scale-95" ${isLocked ? 'disabled' : ''}>Beli</button>` : '<span class="text-[10px] text-slate-400 font-bold px-2">✔</span>'}</div>`;
+            });
+        }
+
+        function confirmPowerUp(pid, type) { state.paused = true; const pInfo = POWERUP_INFO[type]; document.getElementById('pu-icon').innerText = pInfo.icon; document.getElementById('pu-title').innerText = pInfo.title; document.getElementById('pu-desc').innerText = pInfo.desc; document.getElementById('btn-use-pu').onclick = () => { activatePowerUp(pid, type); closePuConfirm(); }; document.getElementById('pu-confirm-modal').classList.remove('hidden'); }
+        function closePuConfirm() { document.getElementById('pu-confirm-modal').classList.add('hidden'); state.paused = false; }
+        function activatePowerUp(pid, type) { const p = pid === 'p1' ? state.p1 : state.p2; if (p.powerups[type]) { toast(pid, 'Sudah dipakai!', 'error'); return; } let success = false; if (type === 'pinjam') { if (p.money < 5000) { p.money += 50000; p.loans += 50000; success = true; toast(pid, 'Pinjaman Cair +50k', 'success'); } else toast(pid, 'Saldo harus < 5k', 'error'); } else if (type === 'sabotase') { if (state.mode === 'single') return; const enemy = pid === 'p1' ? state.p2 : state.p1; enemy.plots.forEach(pl => { if(pl.crop && !pl.pest && !pl.pestImmunity && pl.pestImmunityCycles === 0) pl.pest = true; }); success = true; toast(pid, 'Sabotase!', 'success'); } else if (type === 'legend') { if(p.money >= 10000) { p.money -= 10000; p.legendaryBuffCount += 5; success = true; toast(pid, 'Legend Mode ON', 'success'); } else toast(pid, 'Butuh 10k', 'error'); } else if (type === 'protector') { let targets = p.plots.filter(pl => pl.crop && !pl.pestImmunity && pl.pestImmunityCycles === 0); if(targets.length === 0) { toast(pid, 'Tidak ada tanaman', 'error'); return; } targets.sort(() => 0.5 - Math.random()); targets.slice(0, 4).forEach(pl => { pl.pestImmunity = true; pl.pest = false; }); success = true; toast(pid, '4 Tanaman Terlindungi!', 'success'); } if (success) { p.powerups[type] = true; const btnId = state.mode === 'single' ? `btn-pu-${type}-${pid}` : `btn-pu-${type}-${pid}-mp`; const btn = document.getElementById(btnId); if(btn) { btn.disabled = true; btn.classList.add('opacity-50', 'cursor-not-allowed'); } renderGame(); } }
+        function triggerEvent(p) { 
+            p.totalQuestions++; 
+            const availableQ = QUESTION_POOL.map((q, i) => ({...q, idx: i})).filter(q => !p.answeredQuestions.includes(q.idx)); 
+            if (availableQ.length === 0) return; 
+            playSfx('event_appear');
+            p.activeEvent = { data: EVENTS[Math.floor(Math.random() * EVENTS.length)], q: availableQ[Math.floor(Math.random() * availableQ.length)] }; 
+            if (state.mode === 'single') { const el = document.getElementById('event-overlay-sp'); document.getElementById('event-title-sp').innerText = p.activeEvent.data.title; document.getElementById('event-desc-sp').innerText = p.activeEvent.data.desc; document.getElementById('quiz-question-sp').innerText = p.activeEvent.q.q; const opts = document.getElementById('quiz-options-sp'); opts.innerHTML = ''; let choices = p.activeEvent.q.a.map((txt, i) => ({txt, i})).sort(() => Math.random() - 0.5); choices.forEach(c => { opts.innerHTML += `<button onclick="playSfx('button'); resolveEvent('${p.id}', ${c.i === p.activeEvent.q.correct}, ${p.activeEvent.q.idx})" class="w-full text-left p-3 rounded border bg-slate-50 hover:bg-blue-100">${c.txt}</button>`; }); el.classList.remove('hidden'); } else { const container = document.getElementById(`event-container-${p.id}`); document.getElementById(`event-title-${p.id}`).innerText = p.activeEvent.data.title; document.getElementById(`event-desc-${p.id}`).innerText = p.activeEvent.data.desc; document.getElementById(`quiz-q-${p.id}`).innerText = p.activeEvent.q.q; const opts = document.getElementById(`quiz-opts-${p.id}`); opts.innerHTML = ''; let choices = p.activeEvent.q.a.map((txt, i) => ({txt, i})).sort(() => Math.random() - 0.5); choices.forEach(c => { opts.innerHTML += `<button onclick="resolveEvent('${p.id}', ${c.i === p.activeEvent.q.correct}, ${p.activeEvent.q.idx})" class="w-full text-left p-1 text-[9px] rounded border bg-slate-50 hover:bg-blue-100 leading-tight mb-1">${c.txt}</button>`; }); container.classList.remove('hidden'); container.classList.add('flex'); } state.paused = true; 
+        }
+        function resolveEvent(pid, correct, qIdx) { 
+            const p = pid === 'p1' ? state.p1 : state.p2; const ev = p.activeEvent.data; 
+            if (correct) { 
+                p.answeredQuestions.push(qIdx); 
+                p.correctAnswers++; 
+                toast(pid, 'Benar! Bonus Didapat', 'success'); 
+                if (ev.id === 'weather') { p.inventory.fertilizer += 2; p.inventory.pestisida += 2; } else { p.money += Math.floor(p.money * 0.2); } 
+            } else { 
+                playSfx('event_wrong');
+                toast(pid, 'Salah! Kena Hukuman', 'error'); 
+                if (ev.type === 'hazard') { let crops = p.plots.filter(pl => pl.crop && !pl.dead); let kill = Math.ceil(crops.length / 2); for(let i=0; i<kill; i++) crops[i].dead = true; } else { p.money -= Math.floor(p.money * 0.2); } 
+            } 
+            p.activeEvent = null; 
+            if (state.mode === 'single') document.getElementById('event-overlay-sp').classList.add('hidden'); else document.getElementById(`event-container-${pid}`).classList.add('hidden'); state.paused = false; renderGame(); 
+        }
+        function endGameMP() { state.paused = true; document.getElementById('winner-modal').classList.remove('hidden'); document.getElementById('winner-modal').classList.add('flex'); const score1 = state.p1.money - state.p1.loans; const score2 = state.p2.money - state.p2.loans; document.getElementById('end-p1-name').innerText = state.p1.name; document.getElementById('end-p1-score').innerText = formatRupiah(score1); document.getElementById('end-p2-name').innerText = state.p2.name; document.getElementById('end-p2-score').innerText = formatRupiah(score2); let w = score1 > score2 ? `${state.p1.name} MENANG!` : (score2 > score1 ? `${state.p2.name} MENANG!` : "SERI!"); document.getElementById('winner-text').innerText = w; }
+
+        function doExit() { 
+            if (state.mode === 'single' && state.p1) { saveScore(state.p1); saveCurrentGame(); } 
+            if (gameLoopId) clearInterval(gameLoopId);
+            state.paused = false;
+            document.getElementById('game-container').classList.add('hidden');
+            document.getElementById('exit-confirm-modal').classList.add('hidden');
+            document.getElementById('winner-modal').classList.add('hidden');
+            state.p1 = null; state.p2 = null; state.gameTime = 0;
+            state.currentSeason = 0; // Reset season
+            document.getElementById('home-screen').classList.remove('hidden');
+            document.getElementById('home-screen').classList.add('flex');
+            updateMusicIcons();
+            // Clear weather effect
+            const weatherOverlay = document.getElementById('weather-effect');
+            if(weatherOverlay) weatherOverlay.className = "weather-overlay hidden";
+        }
+
+        function togglePause() { state.paused = !state.paused; document.getElementById('btn-pause').innerText = state.paused ? "RESUME" : "PAUSE"; }
+        function formatRupiah(n) { return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(n); }
+        function toast(pid, msg, type) { const c = document.getElementById('toast-container'); const d = document.createElement('div'); let cl = type === 'success' ? 'bg-green-600' : 'bg-red-500'; d.className = `${cl} text-white px-4 py-2 rounded shadow-lg text-xs flex gap-2 modal-enter`; d.innerHTML = `<span class="font-bold bg-white/20 px-1 rounded uppercase">${pid}</span> ${msg}`; c.appendChild(d); setTimeout(() => d.remove(), 2000); }
+        lucide.createIcons();
+    </script>
+</body>
+</html>
